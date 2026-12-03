@@ -1664,7 +1664,64 @@
       return false;
     }
 
+        function learnCategoryFromHistory(desc, type) {
+      const clean = (desc || '')
+        .toLowerCase()
+        .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
+        .replace(/\b(pagamento|pos|carta|bonifico|sepa|sdd|addebito|accredito|disposizione|rid|eur|euro)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (clean.length < 3) return null;
+
+      let pastTx = [];
+      try {
+        if (typeof appData !== 'undefined' && appData?.profiles?.[activeProfile]?.transactions) {
+          pastTx = appData.profiles[activeProfile].transactions;
+        } else if (typeof state !== 'undefined' && state?.profiles?.[activeProfile]?.transactions) {
+          pastTx = state.profiles[activeProfile].transactions;
+        }
+      } catch (_) {}
+
+      if (!Array.isArray(pastTx) || !pastTx.length) return null;
+
+      const tokens = clean.split(' ').filter(w => w.length >= 4);
+      let bestCategory = null;
+      let bestScore = 0;
+
+      for (const tx of pastTx) {
+        if (!tx || tx.type !== type || !tx.category || !tx.desc) continue;
+        if (/altre (uscite|entrate)|altro|varie/i.test(tx.category)) continue;
+
+        const txClean = String(tx.desc)
+          .toLowerCase()
+          .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!txClean) continue;
+
+        if (txClean === clean) return tx.category;
+
+        let score = 0;
+        if (txClean.includes(clean) || clean.includes(txClean)) {
+          score += 3;
+        }
+        for (const tok of tokens) {
+          if (txClean.includes(tok)) score += 1;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestCategory = tx.category;
+        }
+      }
+
+      return bestScore >= 2 ? bestCategory : null;
+    }
+
     function guessCategorySmart(desc, type) {
+      const learned = learnCategoryFromHistory(desc, type);
+      if (learned) return learned;
+
       const d = (desc || '').toLowerCase();
       if (typeof autoCategorize === 'function') {
         const baseCat = autoCategorize(desc, type);
@@ -1690,7 +1747,7 @@
       if (/commissione|canone conto|imposta di bollo|spese tenuta/.test(d)) return 'Spese bancarie';
       return 'Altre uscite';
     }
-
+      
     function parseStatementRows(rows) {
       const parsed = [];
       const dateRegex = /(\d{2}[\/.-]\d{2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{2}[\/.-]\d{2})/;
