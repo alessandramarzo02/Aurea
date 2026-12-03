@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aurea — Gestionale Finanziario Privato & Attività</title>
+    <link id="favicon-link" rel="icon" type="image/png" href="" />
+  <link id="apple-icon-link" rel="apple-touch-icon" href="" />
+  
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1491,6 +1494,43 @@
       if (!q) return;
       askPresetAI(q.toLowerCase().includes('tass') ? 'tasse' : q.toLowerCase().includes('dove') || q.toLowerCase().includes('spend') ? 'tagli' : 'risparmio');
     };
+        function applyAureaAppIcon() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Sfondo verde bosco con bordi arrotondati
+      const radius = 110;
+      ctx.fillStyle = '#163329';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, radius);
+      ctx.fill();
+
+      // Sottile cornice interna dorata
+      ctx.strokeStyle = 'rgba(197, 160, 89, 0.35)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(22, 22, size - 44, size - 44, radius - 14);
+      ctx.stroke();
+
+      // Monogramma AU in oro
+      ctx.fillStyle = '#C5A059';
+      ctx.font = '700 215px "Cormorant Garamond", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('AU', size / 2, size / 2 + 12);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const fav = document.getElementById('favicon-link');
+      const apple = document.getElementById('apple-icon-link');
+      if (fav) fav.href = dataUrl;
+      if (apple) apple.href = dataUrl;
+    }
+
+    applyAureaAppIcon();
+    
   </script>
 </body>
 </html>
