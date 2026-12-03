@@ -312,7 +312,7 @@
     .section-view { display: none; }
     .section-view.active { display: block; }
 
-    /* PANORAMICA HERO (STYLE MATCH) */
+    /* PANORAMICA HERO */
     .eyebrow {
       font-size: 11px;
       font-weight: 700;
@@ -731,4 +731,766 @@
               <div>
                 <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo</label>
                 <select id="tx-type" onchange="populateCategorySelects()">
-                  <option value="expense">U
+                  <option value="expense">Uscita (-)</option>
+                  <option value="income">Entrata (+)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Importo (€)</label>
+                <input type="number" step="0.01" min="0.01" id="tx-amount" required placeholder="0,00" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Data</label>
+                <input type="date" id="tx-date" required />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Categoria</label>
+                <select id="tx-category"></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div style="grid-column: 1 / -1;">
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Descrizione</label>
+                <input type="text" id="tx-desc" required placeholder="Es. Spesa supermercato / Servizio completo" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Salva Movimento</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Ultimi movimenti</h2>
+          </div>
+          <div id="recent-tx-container"></div>
+        </div>
+      </section>
+
+      <!-- 2. MOVIMENTI & CATEGORIE -->
+      <section id="view-movimenti" class="section-view">
+        <div class="eyebrow">ARCHIVIO COMPLETO</div>
+        <h1 class="page-title">Tutti i movimenti e categorie</h1>
+        <p class="page-subtitle">Filtra, ricategorizza o aggiungi nuove categorie personalizzate per questo profilo.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Aggiungi categoria personalizzata</h2>
+          </div>
+          <form onsubmit="addCustomCategory(event)" style="display:flex;gap:10px;flex-wrap:wrap;">
+            <select id="new-cat-type" style="max-width:160px;">
+              <option value="expense">Categoria Uscita</option>
+              <option value="income">Categoria Entrata</option>
+            </select>
+            <input type="text" id="new-cat-name" placeholder="Nome nuova categoria..." required style="flex:1;min-width:200px;" />
+            <button type="submit" class="btn btn-outline">Aggiungi</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Elenco Movimenti</h2>
+            <input type="text" id="search-tx" oninput="renderAll()" placeholder="Cerca descrizione o categoria..." style="max-width:260px;" />
+          </div>
+          <div id="all-tx-container"></div>
+        </div>
+      </section>
+
+      <!-- 3. SPESE RICORRENTI -->
+      <section id="view-ricorrenti" class="section-view">
+        <div class="eyebrow">AUTOMAZIONE</div>
+        <h1 class="page-title">Spese ed entrate ricorrenti</h1>
+        <p class="page-subtitle">Inseriscile una sola volta e registrale ogni mese con un solo clic.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Nuova voce ricorrente</h2>
+          </div>
+          <form onsubmit="addRecurring(event)">
+            <div class="form-row">
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo</label>
+                <select id="rec-type" onchange="populateRecCategories()">
+                  <option value="expense">Uscita Ricorrente</option>
+                  <option value="income">Entrata Ricorrente</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Importo (€)</label>
+                <input type="number" step="0.01" min="0.01" id="rec-amount" required placeholder="0,00" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Giorno del mese</label>
+                <input type="number" min="1" max="31" id="rec-day" value="1" required />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Categoria</label>
+                <select id="rec-category"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Descrizione</label>
+              <input type="text" id="rec-desc" required placeholder="Es. Affitto, Utenze, Abbonamento gestionale" />
+            </div>
+            <button type="submit" class="btn btn-primary">Salva Ricorrenza</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Voci ricorrenti attive</h2>
+            <button class="btn btn-gold btn-sm" onclick="applyAllRecurringThisMonth()">Registra tutte per questo mese</button>
+          </div>
+          <div id="recurring-list-container"></div>
+        </div>
+      </section>
+
+      <!-- 4. IMPORTA ESTRATTO CONTO -->
+      <section id="view-importa" class="section-view">
+        <div class="eyebrow">IMPORTAZIONE BANCARIA</div>
+        <h1 class="page-title">Importa estratto conto (CSV)</h1>
+        <p class="page-subtitle">Carica il file CSV della banca: l'IA assegna le categorie e puoi modificarle prima di confermare.</p>
+
+        <div class="card">
+          <div class="form-group">
+            <label>Seleziona file CSV dall'archivio (colonne: Data, Descrizione, Importo)</label>
+            <input type="file" id="csv-file-input" accept=".csv,.txt" onchange="handleCSVUpload(event)" />
+          </div>
+          <div id="csv-preview-area"></div>
+        </div>
+      </section>
+
+      <!-- 5. REPORT & GRAFICI -->
+      <section id="view-report" class="section-view">
+        <div class="eyebrow">ANALISI DETTAGLIATA</div>
+        <h1 class="page-title">Report giornalieri, mensili e annuali</h1>
+        <p class="page-subtitle">Monitora l'andamento delle entrate, delle uscite e il peso di ciascuna categoria.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Periodo di analisi</h2>
+            <select id="report-granularity" onchange="renderReports()" style="max-width:200px;">
+              <option value="daily">Giornaliero (ultimi 14 giorni)</option>
+              <option value="monthly" selected>Mensile (anno corrente)</option>
+              <option value="yearly">Annuale (storico)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div>
+              <h3 style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">Andamento Entrate vs Uscite</h3>
+              <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+            <div>
+              <h3 style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">Ripartizione Uscite per Categoria</h3>
+              <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Tabella Riepilogativa Periodo</h2>
+          </div>
+          <div id="report-table-container"></div>
+        </div>
+      </section>
+
+      <!-- 6. CONSULENTE IA GRATUITO -->
+      <section id="view-consulente" class="section-view">
+        <div class="eyebrow">INTELLIGENZA FINANZIARIA INTEGRATA</div>
+        <h1 class="page-title">Consulente IA per il Risparmio</h1>
+        <p class="page-subtitle">Analisi automatica gratuita basata sui tuoi movimenti reali, senza abbonamenti né chiavi esterne.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Diagnosi del tuo profilo attivo</h2>
+            <button class="btn btn-primary btn-sm" onclick="generateAIAdvice()">Aggiorna Analisi</button>
+          </div>
+          <div id="ai-diagnosis-output" class="ai-box"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Chiedi un consiglio mirato</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('risparmio')">Come posso risparmiare questo mese?</button>
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('tasse')">Quanto dovrei accantonare?</button>
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('tagli')">Dove sto spendendo di più?</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <input type="text" id="ai-question-input" placeholder="Scrivi una domanda sui tuoi conti..." />
+            <button class="btn btn-primary" onclick="askCustomAI()">Chiedi</button>
+          </div>
+          <div id="ai-chat-reply" class="ai-box" style="display:none;"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODALE AGGIORNA SALDO CONTO -->
+  <div class="modal-backdrop" id="bank-modal">
+    <div class="modal-box">
+      <h2 class="card-title" style="margin-bottom:8px;">Totale conto bancario</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        Inserisci il saldo di partenza del tuo conto bancario per questo profilo. I movimenti registrati si sommeranno automaticamente.
+      </p>
+      <div class="form-group">
+        <label>Saldo conto bancario (€)</label>
+        <input type="number" step="0.01" id="bank-balance-input" placeholder="0,00" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeBankModal()">Annulla</button>
+        <button class="btn btn-primary" onclick="saveBankBalance()">Salva Saldo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyC-YmYUvx3InqPLuwsN0TD8sbUsHA_st4I",
+      authDomain: "aurea-7fca1.firebaseapp.com",
+      projectId: "aurea-7fca1",
+      storageBucket: "aurea-7fca1.firebasestorage.app",
+      messagingSenderId: "282141065178",
+      appId: "1:282141065178:web:23aa0210fa99cefe2b8ae3",
+      measurementId: "G-B9ME0ZSM9G"
+    };
+
+    const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let authMode = 'login';
+    let activeProfile = 'casa';
+    let pendingCSV = [];
+    let barChartInstance = null;
+    let doughnutChartInstance = null;
+
+    function createEmptyState() {
+      return {
+        casa: {
+          bankBalance: 0,
+          transactions: [],
+          recurring: [],
+          categories: {
+            expense: ['Alimentari & Spesa', 'Casa & Bollette', 'Salute & Farmacia', 'Auto & Trasporti', 'Tempo Libero', 'Abbigliamento', 'Altro'],
+            income: ['Stipendio / Compenso', 'Rimborsi', 'Entrate Extra']
+          }
+        },
+        attivita: {
+          bankBalance: 0,
+          transactions: [],
+          recurring: [],
+          categories: {
+            expense: ['Prodotti & Consumabili', 'Attrezzature', 'Affitto & Utenze Locale', 'Tasse & Commercialista', 'Marketing & Pubblicità', 'Manutenzione', 'Altro'],
+            income: ['Servizi & Prestazioni', 'Vendita Prodotti', 'Pacchetti & Abbonamenti', 'Altre Entrate']
+          }
+        }
+      };
+    }
+
+    let appData = createEmptyState();
+
+    window.switchAuthMode = (mode) => {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('name-group').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Accedi ad Aurea' : 'Crea Account Gratuito';
+      document.getElementById('auth-error').style.display = 'none';
+    };
+
+    window.handleAuthSubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const errBox = document.getElementById('auth-error');
+      errBox.style.display = 'none';
+
+      try {
+        if (authMode === 'register') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) await updateProfile(cred.user, { displayName: name });
+          appData = createEmptyState();
+          await setDoc(doc(db, 'users', cred.user.uid), { data: appData, email });
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        errBox.style.display = 'block';
+        if (err.code === 'auth/email-already-in-use') errBox.textContent = 'Questa email è già registrata. Passa ad "Accedi".';
+        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') errBox.textContent = 'Email o password non corretti.';
+        else if (err.code === 'auth/unauthorized-domain') errBox.textContent = 'Dominio non autorizzato su Firebase. Aggiungi questo indirizzo in Authentication > Settings > Domini autorizzati.';
+        else errBox.textContent = 'Errore di accesso: ' + err.message;
+      }
+    };
+
+    window.logoutUser = async () => {
+      await signOut(auth);
+    };
+
+    async function saveUserData() {
+      if (!currentUser) return;
+      await setDoc(doc(db, 'users', currentUser.uid), {
+        data: appData,
+        email: currentUser.email,
+        updatedAt: new Date().toISOString()
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app-shell').style.display = 'block';
+        document.getElementById('current-user-email').textContent = user.email;
+
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists() && snap.data().data) {
+          appData = snap.data().data;
+        } else {
+          appData = createEmptyState();
+          await saveUserData();
+        }
+        document.getElementById('tx-date').value = new Date().toISOString().split('T')[0];
+        renderAll();
+      } else {
+        currentUser = null;
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('app-shell').style.display = 'none';
+      }
+    });
+
+    function formatEUR(num) {
+      return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(num || 0);
+    }
+
+    window.switchProfile = (prof) => {
+      activeProfile = prof;
+      document.getElementById('prof-casa').classList.toggle('active', prof === 'casa');
+      document.getElementById('prof-attivita').classList.toggle('active', prof === 'attivita');
+      document.getElementById('profile-label-eyebrow').textContent = prof === 'casa' ? 'CASA & PERSONALE' : 'ATTIVITÀ';
+      renderAll();
+    };
+
+    window.showView = (viewId, btn) => {
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (viewId === 'report') renderReports();
+      if (viewId === 'consulente') generateAIAdvice();
+    };
+
+    window.openBankModal = () => {
+      document.getElementById('bank-balance-input').value = appData[activeProfile].bankBalance || 0;
+      document.getElementById('bank-modal').classList.add('open');
+    };
+
+    window.closeBankModal = () => {
+      document.getElementById('bank-modal').classList.remove('open');
+    };
+
+    window.saveBankBalance = async () => {
+      const val = parseFloat(document.getElementById('bank-balance-input').value) || 0;
+      appData[activeProfile].bankBalance = val;
+      closeBankModal();
+      renderAll();
+      await saveUserData();
+    };
+
+    window.populateCategorySelects = () => {
+      const type = document.getElementById('tx-type').value;
+      const cats = appData[activeProfile].categories[type] || [];
+      document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    };
+
+    window.populateRecCategories = () => {
+      const type = document.getElementById('rec-type').value;
+      const cats = appData[activeProfile].categories[type] || [];
+      document.getElementById('rec-category').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    };
+
+    window.addTransaction = async (e) => {
+      e.preventDefault();
+      const tx = {
+        id: Date.now().toString(),
+        type: document.getElementById('tx-type').value,
+        amount: parseFloat(document.getElementById('tx-amount').value),
+        date: document.getElementById('tx-date').value,
+        category: document.getElementById('tx-category').value,
+        desc: document.getElementById('tx-desc').value.trim()
+      };
+      appData[activeProfile].transactions.unshift(tx);
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-desc').value = '';
+      renderAll();
+      await saveUserData();
+    };
+
+    window.deleteTransaction = async (id) => {
+      appData[activeProfile].transactions = appData[activeProfile].transactions.filter(t => t.id !== id);
+      renderAll();
+      await saveUserData();
+    };
+
+    window.updateTxCategory = async (id, newCat) => {
+      const tx = appData[activeProfile].transactions.find(t => t.id === id);
+      if (tx) {
+        tx.category = newCat;
+        renderAll();
+        await saveUserData();
+      }
+    };
+
+    window.addCustomCategory = async (e) => {
+      e.preventDefault();
+      const type = document.getElementById('new-cat-type').value;
+      const name = document.getElementById('new-cat-name').value.trim();
+      if (name && !appData[activeProfile].categories[type].includes(name)) {
+        appData[activeProfile].categories[type].push(name);
+        document.getElementById('new-cat-name').value = '';
+        renderAll();
+        await saveUserData();
+      }
+    };
+
+    window.addRecurring = async (e) => {
+      e.preventDefault();
+      const rec = {
+        id: Date.now().toString(),
+        type: document.getElementById('rec-type').value,
+        amount: parseFloat(document.getElementById('rec-amount').value),
+        day: parseInt(document.getElementById('rec-day').value, 10),
+        category: document.getElementById('rec-category').value,
+        desc: document.getElementById('rec-desc').value.trim()
+      };
+      appData[activeProfile].recurring.push(rec);
+      document.getElementById('rec-amount').value = '';
+      document.getElementById('rec-desc').value = '';
+      renderAll();
+      await saveUserData();
+    };
+
+    window.deleteRecurring = async (id) => {
+      appData[activeProfile].recurring = appData[activeProfile].recurring.filter(r => r.id !== id);
+      renderAll();
+      await saveUserData();
+    };
+
+    window.applyAllRecurringThisMonth = async () => {
+      const recs = appData[activeProfile].recurring;
+      if (!recs.length) return;
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      recs.forEach((r, idx) => {
+        const dayStr = String(Math.min(r.day, 28)).padStart(2, '0');
+        appData[activeProfile].transactions.unshift({
+          id: `${Date.now()}_${idx}`,
+          type: r.type,
+          amount: r.amount,
+          date: `${ym}-${dayStr}`,
+          category: r.category,
+          desc: `${r.desc} (Ricorrente)`
+        });
+      });
+      renderAll();
+      await saveUserData();
+    };
+
+    function autoCategorize(desc, type) {
+      const d = desc.toLowerCase();
+      const cats = appData[activeProfile].categories[type];
+      if (type === 'income') {
+        if (d.includes('stipendio') || d.includes('bonifico')) return cats[0];
+        return cats[cats.length - 1];
+      }
+      if (d.includes('conad') || d.includes('coop') || d.includes('esselunga') || d.includes('lidl') || d.includes('supermercato')) return cats[0];
+      if (d.includes('enel') || d.includes('luce') || d.includes('gas') || d.includes('affitto') || d.includes('acqua')) return cats.find(c => c.includes('Affitto') || c.includes('Bollette')) || cats[0];
+      if (d.includes('farmacia') || d.includes('medico')) return cats.find(c => c.includes('Salute')) || cats[0];
+      if (d.includes('eni') || d.includes('benzina') || d.includes('carburante')) return cats.find(c => c.includes('Auto')) || cats[0];
+      return cats[cats.length - 1];
+    }
+
+    window.handleCSVUpload = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
+        pendingCSV = [];
+        lines.forEach((line, i) => {
+          const parts = line.includes(';') ? line.split(';') : line.split(',');
+          if (parts.length < 3) return;
+          const rawAmount = parseFloat(parts[2].replace(/[^\d,.-]/g, '').replace(',', '.'));
+          if (isNaN(rawAmount) || rawAmount === 0) return;
+          const type = rawAmount >= 0 ? 'income' : 'expense';
+          const amount = Math.abs(rawAmount);
+          const desc = parts[1].replace(/"/g, '').trim();
+          let dateStr = parts[0].replace(/"/g, '').trim();
+          if (dateStr.includes('/')) {
+            const [dd, mm, yyyy] = dateStr.split('/');
+            if (yyyy && mm && dd) dateStr = `${yyyy.length === 2 ? '20' + yyyy : yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+          }
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) dateStr = new Date().toISOString().split('T')[0];
+          pendingCSV.push({
+            id: `${Date.now()}_csv_${i}`,
+            date: dateStr,
+            desc: desc || 'Movimento importato',
+            amount,
+            type,
+            category: autoCategorize(desc, type)
+          });
+        });
+        renderCSVPreview();
+      };
+      reader.readAsText(file);
+    };
+
+    function renderCSVPreview() {
+      const box = document.getElementById('csv-preview-area');
+      if (!pendingCSV.length) {
+        box.innerHTML = '<div class="empty-state">Nessun movimento valido trovato nel file CSV. Verifica che contenga Data, Descrizione e Importo.</div>';
+        return;
+      }
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 0;">
+          <strong>${pendingCSV.length} movimenti pronti per l'importazione</strong>
+          <button class="btn btn-primary btn-sm" onclick="confirmCSVImport()">Conferma e Importa Tutti</button>
+        </div>
+        <table>
+          <thead><tr><th>Data</th><th>Descrizione</th><th>Importo</th><th>Categoria (Modificabile)</th></tr></thead>
+          <tbody>
+            ${pendingCSV.map((item, idx) => {
+              const cats = appData[activeProfile].categories[item.type];
+              return `<tr>
+                <td>${item.date}</td>
+                <td>${item.desc}</td>
+                <td class="tabular ${item.type === 'income' ? 'amount-in' : 'amount-out'}">${item.type === 'income' ? '+' : '-'}${formatEUR(item.amount)}</td>
+                <td>
+                  <select onchange="pendingCSV[${idx}].category = this.value">
+                    ${cats.map(c => `<option value="${c}" ${c === item.category ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    window.confirmCSVImport = async () => {
+      appData[activeProfile].transactions = [...pendingCSV, ...appData[activeProfile].transactions];
+      pendingCSV = [];
+      document.getElementById('csv-file-input').value = '';
+      document.getElementById('csv-preview-area').innerHTML = '<div class="ai-box">Movimenti importati con successo nel tuo archivio cloud!</div>';
+      renderAll();
+      await saveUserData();
+    };
+
+    function renderTxTable(list, allowCatEdit = false) {
+      if (!list.length) return '<div class="empty-state">Nessun movimento registrato in questo profilo.</div>';
+      return `<table>
+        <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th></th></tr></thead>
+        <tbody>
+          ${list.map(tx => {
+            const cats = appData[activeProfile].categories[tx.type] || [];
+            const catCell = allowCatEdit
+              ? `<select onchange="updateTxCategory('${tx.id}', this.value)" style="padding:5px 8px;font-size:12px;">
+                  ${cats.map(c => `<option value="${c}" ${c === tx.category ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>`
+              : `<span class="badge ${tx.type === 'income' ? 'badge-in' : 'badge-out'}">${tx.category}</span>`;
+            return `<tr>
+              <td>${tx.date}</td>
+              <td>${tx.desc}</td>
+              <td>${catCell}</td>
+              <td class="tabular ${tx.type === 'income' ? 'amount-in' : 'amount-out'}">${tx.type === 'income' ? '+' : '-'}${formatEUR(tx.amount)}</td>
+              <td><button class="btn btn-outline btn-sm" onclick="deleteTransaction('${tx.id}')">Elimina</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    window.renderAll = () => {
+      populateCategorySelects();
+      populateRecCategories();
+
+      const profData = appData[activeProfile];
+      const bank = profData.bankBalance || 0;
+      const income = profData.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = profData.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const diff = income - expense;
+      const total = bank + diff;
+
+      document.getElementById('kpi-bank').textContent = formatEUR(bank);
+      document.getElementById('kpi-income').textContent = formatEUR(income);
+      document.getElementById('kpi-expense').textContent = formatEUR(expense);
+      document.getElementById('kpi-diff').textContent = formatEUR(diff);
+      document.getElementById('hero-total-balance').textContent = formatEUR(total);
+
+      document.getElementById('recent-tx-container').innerHTML = renderTxTable(profData.transactions.slice(0, 6), false);
+
+      const q = (document.getElementById('search-tx')?.value || '').toLowerCase();
+      const filtered = profData.transactions.filter(t => t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+      document.getElementById('all-tx-container').innerHTML = renderTxTable(filtered, true);
+
+      const recBox = document.getElementById('recurring-list-container');
+      if (!profData.recurring.length) {
+        recBox.innerHTML = '<div class="empty-state">Nessuna voce ricorrente salvata.</div>';
+      } else {
+        recBox.innerHTML = `<table>
+          <thead><tr><th>Giorno</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th></th></tr></thead>
+          <tbody>
+            ${profData.recurring.map(r => `<tr>
+              <td>Ogni ${r.day} del mese</td>
+              <td>${r.desc}</td>
+              <td><span class="badge">${r.category}</span></td>
+              <td class="tabular ${r.type === 'income' ? 'amount-in' : 'amount-out'}">${r.type === 'income' ? '+' : '-'}${formatEUR(r.amount)}</td>
+              <td><button class="btn btn-outline btn-sm" onclick="deleteRecurring('${r.id}')">Rimuovi</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+      }
+    };
+
+    window.renderReports = () => {
+      const gran = document.getElementById('report-granularity').value;
+      const txs = appData[activeProfile].transactions;
+      const grouped = {};
+
+      txs.forEach(t => {
+        let key = t.date;
+        if (gran === 'monthly') key = t.date.slice(0, 7);
+        if (gran === 'yearly') key = t.date.slice(0, 4);
+        if (!grouped[key]) grouped[key] = { income: 0, expense: 0 };
+        grouped[key][t.type] += t.amount;
+      });
+
+      const keys = Object.keys(grouped).sort().slice(-12);
+      const incVals = keys.map(k => grouped[k].income);
+      const expVals = keys.map(k => grouped[k].expense);
+
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+          labels: keys.length ? keys : ['Nessun dato'],
+          datasets: [
+            { label: 'Entrate', data: incVals.length ? incVals : [0], backgroundColor: '#1F6E4A', borderRadius: 6 },
+            { label: 'Uscite', data: expVals.length ? expVals : [0], backgroundColor: '#C5A059', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const catTotals = {};
+      txs.filter(t => t.type === 'expense').forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      });
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+
+      if (doughnutChartInstance) doughnutChartInstance.destroy();
+      doughnutChartInstance = new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Nessuna uscita'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catLabels.length ? ['#163329', '#C5A059', '#2D614E', '#8A6924', '#5A6962', '#A8C3B8'] : ['#E6E0D6']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const tbl = document.getElementById('report-table-container');
+      if (!keys.length) {
+        tbl.innerHTML = '<div class="empty-state">Registra dei movimenti per visualizzare il riepilogo periodico.</div>';
+      } else {
+        tbl.innerHTML = `<table>
+          <thead><tr><th>Periodo</th><th>Entrate</th><th>Uscite</th><th>Saldo Periodo</th></tr></thead>
+          <tbody>
+            ${keys.reverse().map(k => {
+              const net = grouped[k].income - grouped[k].expense;
+              return `<tr>
+                <td><strong>${k}</strong></td>
+                <td class="tabular amount-in">${formatEUR(grouped[k].income)}</td>
+                <td class="tabular amount-out">${formatEUR(grouped[k].expense)}</td>
+                <td class="tabular" style="font-weight:700;color:${net >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatEUR(net)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    };
+
+    window.generateAIAdvice = () => {
+      const profData = appData[activeProfile];
+      const income = profData.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = profData.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const out = document.getElementById('ai-diagnosis-output');
+
+      if (income === 0 && expense === 0) {
+        out.innerHTML = `<strong>Contatori puliti:</strong> Non ci sono ancora movimenti registrati in <em>${activeProfile === 'casa' ? 'Casa & Personale' : 'Attività'}</em>. Inizia inserendo il saldo reale del tuo conto bancario e le prime operazioni per ricevere un piano di risparmio personalizzato.`;
+        return;
+      }
+
+      const ratio = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
+      const catTotals = {};
+      profData.transactions.filter(t => t.type === 'expense').forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      });
+      const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+
+      out.innerHTML = `
+        <strong>Analisi finanziaria (${activeProfile === 'casa' ? 'Casa' : 'Attività'}):</strong><br/>
+        • Hai registrato <strong>${formatEUR(income)}</strong> di entrate e <strong>${formatEUR(expense)}</strong> di uscite (margine netto del <strong>${ratio}%</strong>).<br/>
+        ${topCat ? `• La voce di spesa principale è <strong>${topCat[0]}</strong> (${formatEUR(topCat[1])}).<br/>` : ''}
+        • <strong>Consiglio operativo:</strong> ${activeProfile === 'attivita'
+          ? `Accantona subito circa il 25-30% del margine (${formatEUR(Math.max(0, income - expense) * 0.28)}) su un conto dedicato per imposte e contributi.`
+          : `Applica la regola 50/30/20: destina almeno il 20% delle entrate (${formatEUR(income * 0.2)}) a un fondo di riserva intoccabile appena ricevi un accredito.`}
+      `;
+    };
+
+    window.askPresetAI = (topic) => {
+      const reply = document.getElementById('ai-chat-reply');
+      reply.style.display = 'block';
+      const profData = appData[activeProfile];
+      const income = profData.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+      const expense = profData.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+
+      if (topic === 'risparmio') {
+        reply.innerHTML = `Per massimizzare il risparmio, imposta un bonifico automatico del <strong>15-20%</strong> di ogni entrata verso un conto separato prima di affrontare le spese variabili. Su <strong>${formatEUR(income)}</strong> registrati, corrisponde a <strong>${formatEUR(income * 0.2)}</strong>.`;
+      } else if (topic === 'tasse') {
+        reply.innerHTML = activeProfile === 'attivita'
+          ? `Sul margine attuale dell'attività (<strong>${formatEUR(Math.max(0, income - expense))}</strong>), un accantonamento prudenziale consigliato per imposte e previdenza è tra <strong>${formatEUR(Math.max(0, income - expense) * 0.25)}</strong> e <strong>${formatEUR(Math.max(0, income - expense) * 0.30)}</strong>.`
+          : `Per il profilo personale non hai accantonamenti fiscali diretti, ma è consigliabile mantenere una riserva di emergenza pari a 3-6 mesi delle tue uscite medie.`;
+      } else {
+        const catTotals = {};
+        profData.transactions.filter(t => t.type === 'expense').forEach(t => {
+          catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+        });
+        const sorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        reply.innerHTML = sorted.length
+          ? `Le categorie in cui stai spendendo di più sono: ${sorted.slice(0, 3).map(([c, v]) => `<strong>${c}</strong> (${formatEUR(v)})`).join(', ')}. Ridurre del 10% la prima voce ti farebbe risparmiare <strong>${formatEUR(sorted[0][1] * 0.1)}</strong>.`
+          : `Non hai ancora registrato uscite in questo profilo.`;
+      }
+    };
+
+    window.askCustomAI = () => {
+      const q = document.getElementById('ai-question-input').value.trim();
+      if (!q) return;
+      askPresetAI(q.toLowerCase().includes('tass') ? 'tasse' : q.toLowerCase().includes('dove') || q.toLowerCase().includes('spend') ? 'tagli' : 'risparmio');
+    };
+  </script>
+</body>
+</html>
