@@ -11,6 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+  
   <style>
     :root {
       --bg-ivory: #FAF8F5;
@@ -973,16 +976,16 @@
         </div>
       </section>
 
-      <!-- 4. IMPORTA ESTRATTO CONTO -->
+          <!-- 4. IMPORTA ESTRATTO CONTO -->
       <section id="view-importa" class="section-view">
         <div class="eyebrow">IMPORTAZIONE BANCARIA</div>
-        <h1 class="page-title">Importa estratto conto (CSV)</h1>
-        <p class="page-subtitle">Carica il file CSV della banca: ogni voce viene riconosciuta e puoi cambiare la categoria prima e dopo l'importazione.</p>
+        <h1 class="page-title">Importa estratto conto</h1>
+        <p class="page-subtitle">Carica file CSV, TXT, XLS, XLSX o PDF: ogni voce viene riconosciuta e puoi cambiare la categoria prima e dopo l'importazione.</p>
 
         <div class="card">
           <div class="form-group">
-            <label>Seleziona file CSV dall'archivio (colonne: Data, Descrizione, Importo)</label>
-            <input type="file" id="csv-file-input" accept=".csv,.txt" onchange="handleCSVUpload(event)" />
+            <label>Seleziona file estratto conto (CSV, TXT, XLS, XLSX o PDF)</label>
+            <input type="file" id="csv-file-input" accept=".csv,.txt,.xls,.xlsx,.pdf" onchange="handleCSVUpload(event)" />
           </div>
           <div id="csv-preview-area"></div>
         </div>
@@ -1596,38 +1599,133 @@
     }
 
     window.handleCSVUpload = (e) => {
+        function parseStatementRows(rows) {
+      const parsed = [];
+      rows.forEach((parts, i) => {
+        if (!Array.isArray(parts) || parts.length < 2) return;
+        const cleanParts = parts.map(p => String(p ?? '').replace(/"/g, '').trim()).filter(Boolean);
+        if (cleanParts.length < 2) return;
+
+        let amountIdx = -1;
+        let rawAmount = NaN;
+        for (let idx = cleanParts.length - 1; idx >= 0; idx--) {
+          const candidate = cleanParts[idx].replace(/\s/g, '');
+          if (/^[+-]?\d{1,3}([.,]\d{3})*([.,]\d{1,2})$|^[+-]?\d+([.,]\d{1,2})?$/.test(candidate)) {
+            const num = parseFloat(candidate.replace(/\.(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'));
+            if (!isNaN(num) && num !== 0) {
+              rawAmount = num;
+              amountIdx = idx;
+              break;
+            }
+          }
+        }
+        if (isNaN(rawAmount) || rawAmount === 0) return;
+
+        let dateStr = '';
+        let dateIdx = -1;
+        const dateRegex = /(\d{2}[/-]\d{2}[/-]\d{2,4}|\d{4}[/-]\d{2}[/-]\d{2})/;
+        cleanParts.forEach((cell, idx) => {
+          if (idx === amountIdx || dateStr) return;
+          const m = cell.match(dateRegex);
+          if (m) {
+            dateIdx = idx;
+            const rawD = m[1];
+            if (rawD.includes('/')) {
+              const [dd, mm, yyyy] = rawD.split('/');
+              dateStr = `${yyyy.length === 2 ? '20' + yyyy : yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+            } else if (/^\d{2}-\d{2}-\d{2,4}$/.test(rawD)) {
+              const [dd, mm, yyyy] = rawD.split('-');
+              dateStr = `${yyyy.length === 2 ? '20' + yyyy : yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+            } else {
+              dateStr = rawD.slice(0, 10);
+            }
+          }
+        });
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+          dateStr = new Date().toISOString().split('T')[0];
+        }
+
+        const desc = cleanParts
+          .filter((_, idx) => idx !== amountIdx && idx !== dateIdx)
+          .join(' ')
+          .trim() || 'Movimento importato';
+
+        const type = rawAmount >= 0 ? 'income' : 'expense';
+        parsed.push({
+          id: `${activeProfile}_imp_${Date.now()}_${i}`,
+          date: dateStr,
+          desc,
+          amount: Math.abs(rawAmount),
+          type,
+          category: autoCategorize(desc, type)
+        });
+      });
+      return parsed;
+    }
+
+    async function extractPdfRows(file) {
+      if (!window.pdfjsLib) return [];
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const rows = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const lineMap = new Map();
+
+        content.items.forEach(item => {
+          if (!item.str || !item.str.trim()) return;
+          const y = Math.round(item.transform[5]);
+          const x = item.transform[4];
+          if (!lineMap.has(y)) lineMap.set(y, []);
+          lineMap.get(y).push({ x, str: item.str.trim() });
+        });
+
+        const sortedYs = Array.from(lineMap.keys()).sort((a, b) => b - a);
+        sortedYs.forEach(y => {
+          const lineText = lineMap.get(y)
+            .sort((a, b) => a.x - b.x)
+            .map(t => t.str)
+            .join('  ');
+          const tokens = lineText.split(/\s{2,}/).filter(Boolean);
+          if (tokens.length >= 2) rows.push(tokens);
+        });
+      }
+      return rows;
+    }
+
+    window.handleCSVUpload = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim());
-        pendingCSV = [];
-        lines.forEach((line, i) => {
-          const parts = line.includes(';') ? line.split(';') : line.split(',');
-          if (parts.length < 3) return;
-          const rawAmount = parseFloat(parts[2].replace(/[^\d,.-]/g, '').replace(',', '.'));
-          if (isNaN(rawAmount) || rawAmount === 0) return;
-          const type = rawAmount >= 0 ? 'income' : 'expense';
-          const amount = Math.abs(rawAmount);
-          const desc = parts[1].replace(/"/g, '').trim();
-          let dateStr = parts[0].replace(/"/g, '').trim();
-          if (dateStr.includes('/')) {
-            const [dd, mm, yyyy] = dateStr.split('/');
-            if (yyyy && mm && dd) dateStr = `${yyyy.length === 2 ? '20' + yyyy : yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
-          }
-          if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) dateStr = new Date().toISOString().split('T')[0];
-          pendingCSV.push({
-            id: `${activeProfile}_csv_${Date.now()}_${i}`,
-            date: dateStr,
-            desc: desc || 'Movimento importato',
-            amount,
-            type,
-            category: autoCategorize(desc, type)
-          });
-        });
+      const box = document.getElementById('csv-preview-area');
+      box.innerHTML = '<div class="empty-state">Lettura file in corso...</div>';
+
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      let rows = [];
+
+      try {
+        if (ext === 'xlsx' || ext === 'xls') {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false });
+        } else if (ext === 'pdf') {
+          rows = await extractPdfRows(file);
+        } else {
+          const text = await file.text();
+          rows = text.split(/\r?\n/).filter(l => l.trim()).map(line => (line.includes(';') ? line.split(';') : line.split(',')));
+        }
+
+        pendingCSV = parseStatementRows(rows);
         renderCSVPreview();
-      };
-      reader.readAsText(file);
+      } catch (err) {
+        pendingCSV = [];
+        box.innerHTML = `<div class="empty-state">Impossibile leggere il file: ${escapeHtml(err.message || 'formato non valido')}.</div>`;
+      }
+    };
+
     };
 
     function renderCSVPreview() {
@@ -1990,6 +2088,6 @@
     }
 
     applyAureaAppIcon();
-  </script>
+      </script>
 </body>
 </html>
