@@ -1728,11 +1728,16 @@
 
     };
 
+        window.removePendingCSVRow = (idx) => {
+      pendingCSV.splice(idx, 1);
+      renderCSVPreview();
+    };
+
     function renderCSVPreview() {
       const profData = getActiveProfileData();
       const box = document.getElementById('csv-preview-area');
       if (!pendingCSV.length) {
-        box.innerHTML = '<div class="empty-state">Nessun movimento valido trovato nel file CSV. Verifica che contenga Data, Descrizione e Importo.</div>';
+        box.innerHTML = '<div class="empty-state">Nessun movimento pronto per l\'importazione.</div>';
         return;
       }
       box.innerHTML = `
@@ -1742,7 +1747,15 @@
         </div>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Data</th><th>Descrizione</th><th>Importo</th><th>Categoria (Modificabile)</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrizione</th>
+                <th>Importo</th>
+                <th>Categoria (Modificabile)</th>
+                <th></th>
+              </tr>
+            </thead>
             <tbody>
               ${pendingCSV.map((item, idx) => {
                 const cats = profData.categories[item.type];
@@ -1755,6 +1768,9 @@
                       ${cats.map(c => `<option value="${escapeHtml(c)}" ${c === item.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
                     </select>
                   </td>
+                  <td>
+                    <button type="button" class="btn btn-danger-outline btn-sm" onclick="removePendingCSVRow(${idx})">Rimuovi</button>
+                  </td>
                 </tr>`;
               }).join('')}
             </tbody>
@@ -1762,6 +1778,7 @@
         </div>
       `;
     }
+
 
     window.confirmCSVImport = async () => {
       const profData = getActiveProfileData();
