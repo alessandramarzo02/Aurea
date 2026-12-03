@@ -770,7 +770,7 @@
 
     <nav class="nav-bar">
       <button class="nav-item active" onclick="showView('panoramica', this)">Panoramica</button>
-      <button class="nav-item" onclick="showView('movimenti', this)">Movimenti & Categorie</button>
+      <button class="nav-item" onclick="showView('movimenti', this)">Categorie & Movimenti</button>
       <button class="nav-item" onclick="showView('ricorrenti', this)">Spese Ricorrenti</button>
       <button class="nav-item" onclick="showView('importa', this)">Importa Estratto Conto</button>
       <button class="nav-item" onclick="showView('report', this)">Report & Grafici</button>
@@ -821,7 +821,7 @@
           <div class="kpi-grid cols-4">
             <div class="kpi-card reserve">
               <div class="kpi-top">
-                <span class="kpi-label">Quota Non Fatturato</span>
+                <span class="kpi-label">Liquidità Extra</span>
                 <button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="openUnbilledModal()">Modifica</button>
               </div>
               <div class="kpi-value tabular" id="kpi-unbilled">0,00 €</div>
@@ -1088,9 +1088,9 @@
   <!-- MODALE QUOTA NON FATTURATO (SOLO ATTIVITÀ) -->
   <div class="modal-backdrop" id="unbilled-modal">
     <div class="modal-box">
-      <h2 class="card-title" style="margin-bottom:8px;">Quota Non Fatturato</h2>
+      <h2 class="card-title" style="margin-bottom:8px;">Liquidità Extra</h2>
       <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
-        Importo riservato agli incassi non fatturati del profilo Attività.
+        Importo riservato alla liquidità extra del profilo Attività.
       </p>
       <div class="form-group">
         <label>Importo (€)</label>
