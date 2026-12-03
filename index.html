@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurea — Gestionale Finanziario Privato & Attività</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg-ivory: #FAF8F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F3EFE8;
+      --forest-dark: #163329;
+      --forest-mid: #1F4739;
+      --forest-light: #2D614E;
+      --forest-tint: #EAF1EE;
+      --gold-accent: #C5A059;
+      --gold-soft: #F7F1E3;
+      --text-primary: #18221E;
+      --text-secondary: #5A6962;
+      --text-muted: #889690;
+      --border-light: #E6E0D6;
+      --danger: #B84A4A;
+      --danger-soft: #FBEAEA;
+      --success: #1F6E4A;
+      --success-soft: #E6F4ED;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-card: 0 4px 20px rgba(22, 51, 41, 0.04);
+      --shadow-hero: 0 12px 32px rgba(22, 51, 41, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-ivory);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* AUTH SCREEN */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at top right, #EFECE4 0%, var(--bg-ivory) 65%);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 24px;
+      padding: 36px 32px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--forest-dark);
+      color: var(--gold-accent);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--forest-dark);
+      line-height: 1;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--success-soft);
+      color: var(--success);
+      margin-bottom: 20px;
+    }
+
+    .cloud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      margin-bottom: 22px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--forest-dark);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--bg-surface);
+      transition: border-color 0.2s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--forest-mid);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: var(--forest-dark);
+      color: #FFFFFF;
+    }
+    .btn-primary:hover { background: var(--forest-mid); }
+    .btn-full { width: 100%; }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--forest-dark);
+      border: 1px solid var(--border-light);
+    }
+    .btn-outline:hover { background: var(--bg-subtle); }
+
+    .btn-gold {
+      background: var(--gold-accent);
+      color: #FFFFFF;
+    }
+    .btn-gold:hover { opacity: 0.92; }
+
+    .btn-sm { padding: 7px 12px; font-size: 12px; border-radius: var(--radius-sm); }
+
+    .auth-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 14px;
+      display: none;
+    }
+
+    /* APP LAYOUT */
+    #app-shell { display: none; min-height: 100vh; }
+
+    .topbar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .profile-switcher {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+    }
+
+    .profile-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .profile-btn.active {
+      background: var(--forest-dark);
+      color: #FFFFFF;
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-subtle);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .nav-bar {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      padding: 13px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .nav-item.active {
+      color: var(--forest-dark);
+      border-bottom-color: var(--forest-dark);
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    /* PANORAMICA HERO (STYLE MATCH) */
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .page-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--forest-dark);
+      line-height: 1.15;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      margin-bottom: 22px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px 18px 18px 20px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 14px;
+      bottom: 14px;
+      width: 4px;
+      border-radius: 0 4px 4px 0;
+      background: var(--forest-dark);
+    }
+
+    .kpi-card.income::before { background: var(--success); }
+    .kpi-card.expense::before { background: var(--gold-accent); }
+    .kpi-card.diff::before { background: var(--forest-light); }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .hero-balance-card {
+      background: linear-gradient(135deg, var(--forest-dark) 0%, var(--forest-mid) 65%, #275645 100%);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow-hero);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .hero-watermark {
+      position: absolute;
+      right: 22px;
+      bottom: -14px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 112px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .hero-status {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--gold-accent);
+    }
+
+    .hero-amount {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+    }
+
+    .hero-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-caption {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.82);
+    }
+
+    .btn-hero-edit {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-hero-edit:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* CARDS & TABLES */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--forest-dark);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--bg-subtle);
+      vertical-align: middle;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .badge-in { background: var(--success-soft); color: var(--success); }
+    .badge-out { background: var(--gold-soft); color: #8A6924; }
+
+    .amount-in { color: var(--success); font-weight: 700; }
+    .amount-out { color: var(--text-primary); font-weight: 700; }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* MODAL */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 51, 41, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: 20px;
+      padding: 26px;
+      width: 100%;
+      max-width: 420px;
+      border: 1px solid var(--border-light);
+    }
+
+    .ai-box {
+      background: var(--forest-tint);
+      border: 1px solid #CFE0D9;
+      border-radius: var(--radius-md);
+      padding: 16px;
+      font-size: 14px;
+      color: var(--forest-dark);
+      margin-top: 12px;
+    }
+
+    .chart-wrap { position: relative; height: 260px; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <!-- SCHERMATA DI ACCESSO / REGISTRAZIONE -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="brand-mark">
+        <div class="brand-badge">AU</div>
+        <div>
+          <div class="brand-title">Aurea</div>
+          <div class="brand-sub">Finance Made Clear</div>
+        </div>
+      </div>
+
+      <div class="cloud-pill">
+        <span class="cloud-dot"></span>
+        <span>Cloud Firebase Attivo · Sincronizzazione Multi-Dispositivo</span>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Accedi</button>
+        <button class="auth-tab" id="tab-register" onclick="switchAuthMode('register')">Crea Account</button>
+      </div>
+
+      <div id="auth-error" class="auth-error"></div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="name-group" style="display:none;">
+          <label>Nome o Nome Attività</label>
+          <input type="text" id="auth-name" placeholder="Es. Alessandra" />
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="auth-email" required placeholder="nome@email.it" />
+        </div>
+        <div class="form-group">
+          <label>Password (minimo 6 caratteri)</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="auth-submit-btn">Accedi ad Aurea</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICAZIONE PRINCIPALE -->
+  <div id="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" style="margin-bottom:0;">
+        <div class="brand-badge" style="width:38px;height:38px;font-size:20px;">AU</div>
+        <div>
+          <div class="brand-title" style="font-size:22px;">Aurea</div>
+          <div class="brand-sub" style="font-size:10px;">Patrimonio & Attività</div>
+        </div>
+      </div>
+
+      <div class="profile-switcher">
+        <button class="profile-btn active" id="prof-casa" onclick="switchProfile('casa')">Casa & Personale</button>
+        <button class="profile-btn" id="prof-attivita" onclick="switchProfile('attivita')">Attività</button>
+      </div>
+
+      <div class="user-pill">
+        <span id="current-user-email">utente@email.it</span>
+        <button class="btn btn-outline btn-sm" onclick="logoutUser()">Esci</button>
+      </div>
+    </header>
+
+    <nav class="nav-bar">
+      <button class="nav-item active" onclick="showView('panoramica', this)">Panoramica</button>
+      <button class="nav-item" onclick="showView('movimenti', this)">Movimenti</button>
+      <button class="nav-item" onclick="showView('ricorrenti', this)">Spese Ricorrenti</button>
+      <button class="nav-item" onclick="showView('importa', this)">Importa Estratto Conto</button>
+      <button class="nav-item" onclick="showView('report', this)">Report & Grafici</button>
+      <button class="nav-item" onclick="showView('consulente', this)">Consulente IA</button>
+    </nav>
+
+    <main class="container">
+
+      <!-- 1. PANORAMICA -->
+      <section id="view-panoramica" class="section-view active">
+        <div class="eyebrow">PANORAMICA · <span id="profile-label-eyebrow">CASA & PERSONALE</span></div>
+        <h1 class="page-title">La tua situazione, a colpo d’occhio</h1>
+        <p class="page-subtitle">Dati sincronizzati sul cloud dal tuo archivio finanziario.</p>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Totale conto bancario</span>
+              <button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;" onclick="openBankModal()">Modifica</button>
+            </div>
+            <div class="kpi-value tabular" id="kpi-bank">0,00 €</div>
+          </div>
+
+          <div class="kpi-card income">
+            <div class="kpi-top">
+              <span class="kpi-label">Entrate registrate</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-income">0,00 €</div>
+          </div>
+
+          <div class="kpi-card expense">
+            <div class="kpi-top">
+              <span class="kpi-label">Uscite registrate</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-expense">0,00 €</div>
+          </div>
+
+          <div class="kpi-card diff">
+            <div class="kpi-top">
+              <span class="kpi-label">Differenza movimenti</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-diff">0,00 €</div>
+          </div>
+        </div>
+
+        <div class="hero-balance-card">
+          <div class="hero-watermark">AU</div>
+          <div class="hero-top-row">
+            <span class="hero-eyebrow">IL TUO SALDO GENERALE</span>
+            <span class="hero-status">● QUADRO ATTUALE</span>
+          </div>
+          <div class="hero-amount tabular" id="hero-total-balance">0,00 €</div>
+          <div class="hero-bottom-row">
+            <span class="hero-caption">Conto bancario iniziale più tutte le entrate e le uscite registrate.</span>
+            <button class="btn-hero-edit" onclick="openBankModal()">Aggiorna Saldo Conto</button>
+          </div>
+        </div>
+
+        <!-- INSERIMENTO RAPIDO -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Registra un nuovo movimento</h2>
+          </div>
+          <form onsubmit="addTransaction(event)">
+            <div class="form-row">
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo</label>
+                <select id="tx-type" onchange="populateCategorySelects()">
+                  <option value="expense">U
