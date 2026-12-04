@@ -2187,63 +2187,91 @@
       }
     };
 
-    window.generateAIAdvice = () => {
+        const AUREA_AI_URL = "https://aurea-ai.datesta-acoda.workers.dev";
+
+    function buildProfileSummaryForAI() {
       const profData = getActiveProfileData();
+      const bank = profData.bankBalance || 0;
+      const unbilled = activeProfile === 'attivita' ? (profData.unbilledAmount || 0) : 0;
       const income = profData.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
       const expense = profData.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      const out = document.getElementById('ai-diagnosis-output');
 
-      if (income === 0 && expense === 0) {
-        out.innerHTML = `<strong>Contatori puliti:</strong> Non ci sono ancora movimenti registrati in <em>${escapeHtml(profileTitle(activeProfile))}</em>. Inizia inserendo il saldo del conto e le prime operazioni per ricevere un piano personalizzato.`;
-        return;
-      }
-
-      const ratio = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
-      const catTotals = {};
+      const expensesByCategory = {};
       profData.transactions.filter(t => t.type === 'expense').forEach(t => {
-        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+        expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + t.amount;
       });
-      const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
 
-      out.innerHTML = `
-        <strong>Analisi finanziaria (${escapeHtml(profileTitle(activeProfile))}):</strong><br/>
-        • Hai registrato <strong>${formatEUR(income)}</strong> di entrate e <strong>${formatEUR(expense)}</strong> di uscite (margine netto del <strong>${ratio}%</strong>).<br/>
-        ${topCat ? `• La categoria in cui stai spendendo di più è <strong>${escapeHtml(topCat[0])}</strong> (${formatEUR(topCat[1])}).<br/>` : ''}
-        • <strong>Consiglio operativo:</strong> ${activeProfile === 'attivita'
-          ? `Accantona circa il 25-30% del margine (${formatEUR(Math.max(0, income - expense) * 0.28)}) per imposte e contributi.`
-          : `Destina almeno il 20% delle entrate (${formatEUR(income * 0.2)}) a un fondo di riserva appena ricevi un accredito.`}
-      `;
+      return {
+        saldoContoBancario: bank,
+        liquiditaExtra: unbilled,
+        totaleEntrate: income,
+        totaleUscite: expense,
+        margineNetto: income - expense,
+        uscitePerCategoria: expensesByCategory,
+        speseRicorrenti: profData.recurring.map(r => ({
+          descrizione: r.desc,
+          importo: r.amount,
+          tipo: r.type,
+          categoria: r.category
+        })),
+        ultimi15Movimenti: profData.transactions.slice(0, 15).map(t => ({
+          data: t.date,
+          descrizione: t.desc,
+          importo: t.amount,
+          tipo: t.type,
+          categoria: t.category
+        }))
+      };
+    }
+
+    async function callAureaGemini(promptText, targetElementId) {
+      const box = document.getElementById(targetElementId);
+      box.style.display = 'block';
+      box.innerHTML = 'Analisi con Gemini in corso...';
+
+      try {
+        const res = await fetch(AUREA_AI_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            profileName: profileTitle(activeProfile),
+            summary: buildProfileSummaryForAI(),
+            prompt: promptText
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<strong>Errore IA:</strong> ${escapeHtml(data.error || 'Richiesta non riuscita')}`;
+          return;
+        }
+
+        box.innerHTML = escapeHtml(data.reply).replace(/\n/g, '<br/>');
+      } catch (err) {
+        box.innerHTML = `<strong>Errore di connessione al backend:</strong> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    window.generateAIAdvice = () => {
+      callAureaGemini(
+        "Analizza la situazione finanziaria di questo profilo: evidenzia entrate, uscite, le categorie dove spendo di più e dammi 3 azioni concrete per migliorare il margine o il risparmio.",
+        "ai-diagnosis-output"
+      );
     };
 
     window.askPresetAI = (topic) => {
-      const reply = document.getElementById('ai-chat-reply');
-      reply.style.display = 'block';
-      const profData = getActiveProfileData();
-      const income = profData.transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-      const expense = profData.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-
-      if (topic === 'risparmio') {
-        reply.innerHTML = `Imposta un accantonamento automatico del <strong>15-20%</strong> di ogni entrata prima delle spese variabili. Su <strong>${formatEUR(income)}</strong> registrati, corrisponde a <strong>${formatEUR(income * 0.2)}</strong>.`;
-      } else if (topic === 'tasse') {
-        reply.innerHTML = activeProfile === 'attivita'
-          ? `Sul margine attuale dell'attività (<strong>${formatEUR(Math.max(0, income - expense))}</strong>), un accantonamento prudenziale per imposte e previdenza è tra <strong>${formatEUR(Math.max(0, income - expense) * 0.25)}</strong> e <strong>${formatEUR(Math.max(0, income - expense) * 0.30)}</strong>.`
-          : `Per il profilo personale non hai accantonamenti fiscali diretti, ma è utile mantenere una riserva di emergenza pari ad almeno 3 mesi di uscite.`;
-      } else {
-        const catTotals = {};
-        profData.transactions.filter(t => t.type === 'expense').forEach(t => {
-          catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
-        });
-        const sorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-        reply.innerHTML = sorted.length
-          ? `Le categorie con più uscite sono: ${sorted.slice(0, 3).map(([c, v]) => `<strong>${escapeHtml(c)}</strong> (${formatEUR(v)})`).join(', ')}. Ridurre del 10% la prima voce ti farebbe risparmiare <strong>${formatEUR(sorted[0][1] * 0.1)}</strong>.`
-          : `Non hai ancora registrato uscite in questo profilo.`;
-      }
+      const prompts = {
+        risparmio: "In base ai miei movimenti e alle mie spese ricorrenti, come posso risparmiare concretamente questo mese?",
+        tasse: "In base al margine attuale di questo profilo, quanto dovrei accantonare per tasse, imposte o fondo imprevisti?",
+        tagli: "Analizza le mie categorie di uscita e dimmi quali spese posso tagliare o ottimizzare per prime."
+      };
+      callAureaGemini(prompts[topic] || prompts.risparmio, "ai-chat-reply");
     };
 
     window.askCustomAI = () => {
       const q = document.getElementById('ai-question-input').value.trim();
       if (!q) return;
-      askPresetAI(q.toLowerCase().includes('tass') ? 'tasse' : q.toLowerCase().includes('dove') || q.toLowerCase().includes('spend') ? 'tagli' : 'risparmio');
+      callAureaGemini(q, "ai-chat-reply");
     };
 
     function applyAureaAppIcon() {
