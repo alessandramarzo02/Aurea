@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
-  
+
   <style>
     :root {
       --bg-ivory: #FAF8F5;
@@ -816,7 +816,7 @@
           </div>
         </div>
 
-        <!-- Riquadro dedicato SOLO al profilo Attività (incassi non fatturati, etichetta discreta) -->
+        <!-- Riquadro dedicato SOLO al profilo Attività -->
         <div id="attivita-unbilled-wrap" style="display:none;margin-bottom:14px;">
           <div class="kpi-grid cols-4">
             <div class="kpi-card reserve">
@@ -976,7 +976,7 @@
         </div>
       </section>
 
-          <!-- 4. IMPORTA ESTRATTO CONTO -->
+      <!-- 4. IMPORTA ESTRATTO CONTO -->
       <section id="view-importa" class="section-view">
         <div class="eyebrow">IMPORTAZIONE BANCARIA</div>
         <h1 class="page-title">Importa estratto conto</h1>
@@ -1085,7 +1085,7 @@
     </div>
   </div>
 
-  <!-- MODALE QUOTA NON FATTURATO (SOLO ATTIVITÀ) -->
+  <!-- MODALE LIQUIDITÀ EXTRA (SOLO ATTIVITÀ) -->
   <div class="modal-backdrop" id="unbilled-modal">
     <div class="modal-box">
       <h2 class="card-title" style="margin-bottom:8px;">Liquidità Extra</h2>
@@ -1208,7 +1208,6 @@
         return { enabledProfiles: safeEnabled, profiles };
       }
 
-      // Migrazione sicura da eventuale vecchia struttura piatta
       if (raw && (raw.casa || raw.attivita)) {
         const enabled = [];
         const profiles = {};
@@ -1598,308 +1597,6 @@
       );
     }
 
-    window.handleCSVUpload = (e) => {
-            function parseItalianNumber(val) {
-      if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
-      if (!val) return NaN;
-      let s = String(val).replace(/[€$£\s]/g, '').trim();
-      if (!s) return NaN;
-      const negByParens = /^\(.*\)$/.test(s);
-      if (negByParens) s = s.slice(1, -1).trim();
-      s = s.replace(/[^\d.,+-]/g, '');
-      if (!s || /^[+-]?[.,]$/.test(s)) return NaN;
-
-      if (s.includes(',') && s.includes('.')) {
-        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
-          s = s.replace(/\./g, '').replace(',', '.');
-        } else {
-          s = s.replace(/,/g, '');
-        }
-      } else if (s.includes(',')) {
-        const parts = s.split(',');
-        if (parts[parts.length - 1].length === 2) {
-          s = s.replace(/\./g, '').replace(',', '.');
-        } else {
-          s = s.replace(/,/g, '');
-        }
-      } else if (s.includes('.')) {
-        const parts = s.split('.');
-        if (parts[parts.length - 1].length === 2 && parts.length === 2) {
-          // valore decimale con punto
-        } else {
-          s = s.replace(/\./g, '');
-        }
-      }
-
-      const num = parseFloat(s);
-      if (Number.isNaN(num)) return NaN;
-      return negByParens ? -Math.abs(num) : num;
-    }
-
-    function isSummaryOrBalanceRow(text) {
-      const t = text.toLowerCase().replace(/\s+/g, ' ').trim();
-      if (!t) return true;
-      const blockedPhrases = [
-        'saldo contabile',
-        'saldo disponibile',
-        'saldo iniziale',
-        'saldo finale',
-        'saldo precedente',
-        'saldo attuale',
-        'saldo del conto',
-        'totale pagamenti',
-        'totale uscite',
-        'totale entrate',
-        'totale addebiti',
-        'totale accrediti',
-        'totale movimenti',
-        'totale documento',
-        'riepilogo movimenti',
-        'conto corrente saldo'
-      ];
-      if (blockedPhrases.some(p => t.includes(p))) return true;
-      if (/^(saldo|totale|riepilogo)\b/.test(t) && !t.includes('pagamento pos') && !t.includes('bonifico')) {
-        return true;
-      }
-      return false;
-    }
-
-        function learnCategoryFromHistory(desc, type) {
-      const clean = (desc || '')
-        .toLowerCase()
-        .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
-        .replace(/\b(pagamento|pos|carta|bonifico|sepa|sdd|addebito|accredito|disposizione|rid|eur|euro)\b/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (clean.length < 3) return null;
-
-      let pastTx = [];
-      try {
-        if (typeof appData !== 'undefined' && appData?.profiles?.[activeProfile]?.transactions) {
-          pastTx = appData.profiles[activeProfile].transactions;
-        } else if (typeof state !== 'undefined' && state?.profiles?.[activeProfile]?.transactions) {
-          pastTx = state.profiles[activeProfile].transactions;
-        }
-      } catch (_) {}
-
-      if (!Array.isArray(pastTx) || !pastTx.length) return null;
-
-      const tokens = clean.split(' ').filter(w => w.length >= 4);
-      let bestCategory = null;
-      let bestScore = 0;
-
-      for (const tx of pastTx) {
-        if (!tx || tx.type !== type || !tx.category || !tx.desc) continue;
-        if (/altre (uscite|entrate)|altro|varie/i.test(tx.category)) continue;
-
-        const txClean = String(tx.desc)
-          .toLowerCase()
-          .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (!txClean) continue;
-
-        if (txClean === clean) return tx.category;
-
-        let score = 0;
-        if (txClean.includes(clean) || clean.includes(txClean)) {
-          score += 3;
-        }
-        for (const tok of tokens) {
-          if (txClean.includes(tok)) score += 1;
-        }
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestCategory = tx.category;
-        }
-      }
-
-      return bestScore >= 2 ? bestCategory : null;
-    }
-
-    function guessCategorySmart(desc, type) {
-      const learned = learnCategoryFromHistory(desc, type);
-      if (learned) return learned;
-
-      const d = (desc || '').toLowerCase();
-      if (typeof autoCategorize === 'function') {
-        const baseCat = autoCategorize(desc, type);
-        if (baseCat && !/altro|varie|generico/i.test(baseCat)) return baseCat;
-      }
-
-      if (type === 'income') {
-        if (/stipendio|busta paga|emolumenti|pensione/.test(d)) return 'Stipendio';
-        if (/bonifico|accredito|incasso|fattura|corrispettiv|pos|stripe|sumup|satispay/.test(d)) return 'Incassi / Accrediti';
-        if (/rimborso|storno/.test(d)) return 'Rimborsi';
-        return 'Altre entrate';
-      }
-
-      if (/affitto|mutuo|canone locazione|condominio/.test(d)) return 'Casa & Affitto';
-      if (/luce|gas|enel|eni|a2a|iren|acqua|hera|bolletta|fibra|tim|vodafone|wind|iliad|fastweb/.test(d)) return 'Utenze';
-      if (/supermercato|coop|conad|esselunga|eurospin|lidl|penny|carrefour|alimentari|pane|macelleria/.test(d)) return 'Spesa alimentari';
-      if (/benzina|gasolio|rifornimento|eni station|q8|ip |tamoil|autostrada|telepass|parcheggio|treno|trenitalia|italo|taxi/.test(d)) return 'Trasporti & Auto';
-      if (/farmacia|parafarmacia|medico|visita|ospedale|asl|dentista|ottica|analisi/.test(d)) return 'Salute';
-      if (/ristorante|pizzeria|bar|trattoria|caffe|caffè|sushi|mcdonald|burger|take away/.test(d)) return 'Ristorazione';
-      if (/amazon|shein|zara|hm|decathlon|ikea|leroy|mediaworld|unieuro|abbigliamento/.test(d)) return 'Shopping';
-      if (/shampoo|balsamo|spazzola|tosa|tosatrice|collare|guinzaglio|croccantini|pet|toelett|forbici|detergente|sanific/.test(d)) return 'Forniture & Attrezzature';
-      if (/f24|tasse|imposta|tributi|commercialista|inps|camera di commercio|bollo/.test(d)) return 'Tasse & Commercialista';
-      if (/commissione|canone conto|imposta di bollo|spese tenuta/.test(d)) return 'Spese bancarie';
-      return 'Altre uscite';
-    }
-      
-    function parseStatementRows(rows) {
-      const parsed = [];
-      const dateRegex = /(\d{2}[\/.-]\d{2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{2}[\/.-]\d{2})/;
-
-      rows.forEach((parts, i) => {
-        if (!Array.isArray(parts) || !parts.length) return;
-        const cleanParts = parts
-          .map(p => (p === null || p === undefined ? '' : String(p).trim()))
-          .filter(p => p.length > 0);
-        if (cleanParts.length < 2) return;
-
-        const joinedText = cleanParts.join(' ');
-        if (isSummaryOrBalanceRow(joinedText)) return;
-
-        let amountIdx = -1;
-        let rawAmount = NaN;
-
-        for (let idx = cleanParts.length - 1; idx >= 0; idx--) {
-          const cell = cleanParts[idx];
-          if (dateRegex.test(cell) && cell.length <= 12) continue;
-          if (/^\d{6,}$/.test(cell.replace(/\s+/g, ''))) continue;
-
-          const hasCurrencyOrDecimal = /[€$£]|,\d{2}\b|\.\d{2}\b/.test(cell);
-          const parsedNum = parseItalianNumber(cell);
-          if (!Number.isNaN(parsedNum) && parsedNum !== 0 && (hasCurrencyOrDecimal || idx >= cleanParts.length - 2)) {
-            rawAmount = parsedNum;
-            amountIdx = idx;
-            break;
-          }
-    function parseStatementRows(rows) {
-      const parsed = [];
-      const dateRegex = /(\d{2}[\/.-]\d{2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{2}[\/.-]\d{2})/;
-      const moneyRegex = /^[+-]?\s*€?\s*(?:\d{1,3}(?:[.\s]\d{3})*|\d+)(?:,\d{1,2}|\.\d{1,2})?\s*€?$/;
-
-      rows.forEach((parts, i) => {
-        if (!Array.isArray(parts) || !parts.length) return;
-        const cleanParts = parts
-          .map(p => (p === null || p === undefined ? '' : String(p).trim()))
-          .filter(p => p.length > 0);
-        if (!cleanParts.length) return;
-
-        // Se è un'unica stringa lunga (es. PDF), spezziamola in pezzi separati da spazi multipli o colonne
-        let tokens = [];
-        if (cleanParts.length === 1) {
-          tokens = cleanParts[0].split(/\s{2,}|\s+(?=[+-]?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2})\b)/).map(s => s.trim()).filter(Boolean);
-        } else {
-          tokens = cleanParts;
-        }
-        if (tokens.length < 2) return;
-
-        const joinedText = tokens.join(' ');
-        if (isSummaryOrBalanceRow(joinedText)) return;
-
-        let amountIdx = -1;
-        let rawAmount = NaN;
-
-        for (let idx = tokens.length - 1; idx >= 0; idx--) {
-          const cell = tokens[idx].trim();
-          if (!cell) continue;
-          if (dateRegex.test(cell) && cell.length <= 12) continue;
-
-          // Escludi numeri con più punti (es. 735.030.112.026) o senza decimali troppo lunghi
-          const dotCount = (cell.match(/\./g) || []).length;
-          const hasCommaDecimals = /,\d{1,2}\b/.test(cell);
-          if (dotCount > 1 && !hasCommaDecimals) continue;
-
-          const compactNum = cell.replace(/[€$£\s]/g, '');
-          if (/^[+-]?\d{6,}$/.test(compactNum) && !hasCommaDecimals) continue;
-
-          if (!moneyRegex.test(cell) && !hasCommaDecimals) continue;
-
-          const parsedNum = parseItalianNumber(cell);
-          if (!Number.isNaN(parsedNum) && parsedNum !== 0 && Math.abs(parsedNum) <= 100000) {
-            rawAmount = parsedNum;
-            amountIdx = idx;
-            break;
-          }
-        }
-
-        if (Number.isNaN(rawAmount) || rawAmount === 0) return;
-
-        let dateStr = '';
-        for (let idx = 0; idx < tokens.length; idx++) {
-          if (idx === amountIdx) continue;
-          const m = tokens[idx].match(dateRegex);
-          if (m) {
-            let d = m[1].replace(/\./g, '/').replace(/-/g, '/');
-            const p = d.split('/');
-            if (p.length === 3) {
-              if (p[0].length === 4) {
-                dateStr = `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
-              } else {
-                const yy = p[2].length === 2 ? `20${p[2]}` : p[2];
-                dateStr = `${yy}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
-              }
-            }
-            break;
-          }
-        }
-        if (!dateStr) {
-          dateStr = new Date().toISOString().slice(0, 10);
-        }
-
-        const desc = tokens
-          .filter((_, idx) => idx !== amountIdx && !dateRegex.test(tokens[idx]))
-          .join(' ')
-          .replace(/\s+/g, ' ')
-          .trim() || 'Movimento importato';
-
-        if (isSummaryOrBalanceRow(desc)) return;
-
-        const type = rawAmount >= 0 ? 'income' : 'expense';
-        const amount = Math.abs(rawAmount);
-
-        parsed.push({
-          id: `${activeProfile}_imp_${Date.now()}_${i}`,
-          date: dateStr,
-          desc,
-          amount,
-          type,
-          category: guessCategorySmart(desc, type)
-        });
-      });
-
-      return parsed;
-    }
-
-    async function extractPdfRows(file) {
-      if (!window.pdfjsLib) return [];
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-      const buf = await file.arrayBuffer();
-      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
-      const rows = [];
-
-      for (let p = 1; p <= pdf.numPages; p++) {
-        const page = await pdf.getPage(p);
-        const content = await page.getTextContent();
-        const lineMap = new Map();
-
-        content.items.forEach(item => {
-          if (!item.str || !item.str.trim()) return;
-          const y = Math.round(item.transform[5]);
-          const x = item.transform[4];
-          if (!lineMap.has(y)) lineMap.set(y, []);
-          lineMap.get(y).push({ x, str: item.str.trim() });
-        });
-
-        const sortedYs = Array.from(lineMap.keys()).sort((a, b) => b - a);
-        sortedYs.forEach(y => {
-          const lineText = lineMap.get(y)
-            .sort((a, b) => a.x - b.x)
-            .map(t => t.str)
     function parseItalianNumber(val) {
       if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
       if (!val) return NaN;
@@ -1978,8 +1675,6 @@
       try {
         if (typeof appData !== 'undefined' && appData?.profiles?.[activeProfile]?.transactions) {
           pastTx = appData.profiles[activeProfile].transactions;
-        } else if (typeof state !== 'undefined' && state?.profiles?.[activeProfile]?.transactions) {
-          pastTx = state.profiles[activeProfile].transactions;
         }
       } catch (_) {}
 
@@ -2258,7 +1953,6 @@
         </div>
       `;
     }
-
 
     window.confirmCSVImport = async () => {
       const profData = getActiveProfileData();
@@ -2585,6 +2279,6 @@
     }
 
     applyAureaAppIcon();
-      </script>
+  </script>
 </body>
 </html>
