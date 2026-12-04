@@ -1884,7 +1884,8 @@
           rows = await extractPdfRows(file);
         } else {
           const text = await file.text();
-          rows = text.split(/?
+          rows = text.split(/
+?
 /).filter(l => l.trim()).map(line => (line.includes(';') ? line.split(';') : line.split(',')));
         }
 
