@@ -1,0 +1,4400 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurea — Gestionale Finanziario Privato & Attività</title>
+  <link id="favicon-link" rel="icon" type="image/png" href="" />
+  <link id="apple-icon-link" rel="apple-touch-icon" href="" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+
+  <style>
+    :root {
+      --bg-ivory: #F7F4EE;
+      --bg-cream: #FBF9F5;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F0EBE1;
+      --forest-deep: #0B2019;
+      --forest-dark: #133127;
+      --forest-mid: #1C4537;
+      --forest-light: #2B5E4C;
+      --forest-tint: #EBF2EF;
+      --gold-accent: #C6A15B;
+      --gold-bright: #DFC080;
+      --gold-deep: #9D7938;
+      --gold-soft: #F8F2E4;
+      --gold-border: rgba(198, 161, 91, 0.34);
+      --text-primary: #14201B;
+      --text-secondary: #53635C;
+      --text-muted: #82918A;
+      --border-light: #E4DDD0;
+      --border-soft: rgba(228, 221, 208, 0.72);
+      --danger: #B44343;
+      --danger-soft: #FCEAEA;
+      --success: #1B6B47;
+      --success-soft: #E5F4ED;
+      --warning: #996412;
+      --warning-soft: #FDF3E1;
+      --radius-xl: 24px;
+      --radius-lg: 20px;
+      --radius-md: 13px;
+      --radius-sm: 9px;
+      --shadow-card: 0 10px 30px -12px rgba(13, 36, 29, 0.08), 0 2px 6px rgba(13, 36, 29, 0.03);
+      --shadow-card-hover: 0 18px 40px -14px rgba(13, 36, 29, 0.13), 0 4px 12px rgba(198, 161, 91, 0.09);
+      --shadow-hero: 0 24px 54px -14px rgba(11, 32, 25, 0.34), 0 6px 18px rgba(198, 161, 91, 0.14);
+      --transition-smooth: all 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    ::selection {
+      background: rgba(198, 161, 91, 0.24);
+      color: var(--forest-deep);
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-ivory); }
+    ::-webkit-scrollbar-thumb { background: #D4CBB9; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gold-accent); }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-ivory);
+      background-image:
+        radial-gradient(circle at 8% 0%, rgba(198, 161, 91, 0.07) 0%, transparent 42%),
+        radial-gradient(circle at 92% 18%, rgba(28, 69, 55, 0.05) 0%, transparent 46%);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--forest-deep) 0%, var(--gold-accent) 50%, var(--forest-deep) 100%);
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* =========================================================
+       SCHERMATA DI ACCESSO / REGISTRAZIONE — ATELIER PRIVATO
+       ========================================================= */
+    #auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 82% 14%, rgba(198, 161, 91, 0.16) 0%, transparent 48%),
+        radial-gradient(circle at 15% 88%, rgba(19, 49, 39, 0.10) 0%, transparent 52%),
+        linear-gradient(160deg, #FBF9F5 0%, #F2EDE3 100%);
+    }
+
+    #auth-screen::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(19, 49, 39, 0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(19, 49, 39, 0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+      pointer-events: none;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 472px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-light);
+      border-radius: 28px;
+      padding: 40px 36px;
+      box-shadow:
+        0 28px 60px -16px rgba(11, 32, 25, 0.14),
+        0 0 0 1px rgba(198, 161, 91, 0.16);
+      position: relative;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .auth-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 28px;
+      right: 28px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-accent), transparent);
+    }
+
+    .brand-mark {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, var(--forest-deep) 0%, var(--forest-mid) 100%);
+      color: var(--gold-bright);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 25px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.6px;
+      border: 1px solid rgba(198, 161, 91, 0.45);
+      box-shadow: 0 8px 18px -6px rgba(11, 32, 25, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 31px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2.1px;
+      color: var(--gold-deep);
+      margin-top: 4px;
+    }
+
+    .cloud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: linear-gradient(135deg, #E8F4EE 0%, #F1F8F4 100%);
+      color: var(--success);
+      border: 1px solid rgba(27, 107, 71, 0.16);
+      margin-bottom: 22px;
+    }
+
+    .cloud-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(27, 107, 71, 0.18);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border-light);
+      margin-bottom: 22px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .auth-tab:hover:not(.active) {
+      color: var(--forest-dark);
+    }
+
+    .auth-tab.active {
+      background: var(--bg-surface);
+      color: var(--forest-deep);
+      box-shadow: 0 3px 10px rgba(13, 36, 29, 0.08);
+    }
+
+    .profile-choice-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+      margin-top: 6px;
+    }
+
+    .profile-choice-btn {
+      border: 1px solid var(--border-light);
+      background: var(--bg-cream);
+      border-radius: 15px;
+      padding: 14px 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    .profile-choice-btn:hover {
+      border-color: var(--gold-accent);
+      background: var(--bg-surface);
+      transform: translateY(-1px);
+    }
+
+    .profile-choice-btn.selected {
+      border-color: var(--forest-dark);
+      background: linear-gradient(145deg, var(--forest-tint) 0%, #F7FAF8 100%);
+      box-shadow: 0 6px 16px -6px rgba(19, 49, 39, 0.18), inset 0 0 0 1px rgba(19, 49, 39, 0.25);
+    }
+
+    .profile-choice-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(198, 161, 91, 0.16);
+      color: var(--forest-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .profile-choice-btn.selected .profile-choice-icon {
+      background: var(--forest-dark);
+      color: var(--gold-bright);
+    }
+
+    .profile-choice-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      display: block;
+    }
+
+    .profile-choice-desc {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--text-secondary);
+      display: block;
+      margin-top: 3px;
+    }
+
+    /* =========================================================
+       FORM, INPUT & BUTTONS — TATTILI E RAFFINATI
+       ========================================================= */
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-primary);
+      background-color: #FCFBF8;
+      transition: var(--transition-smooth);
+    }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 36px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2353635C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 13px center;
+      background-size: 14px;
+    }
+
+    input:hover, select:hover, textarea:hover {
+      border-color: #CFC5B4;
+      background-color: var(--bg-surface);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      background-color: var(--bg-surface);
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 0 3.5px rgba(198, 161, 91, 0.18);
+    }
+
+    input[type="file"] {
+      padding: 14px;
+      border-style: dashed;
+      border-width: 1.5px;
+      border-color: #CFC5B4;
+      background: var(--bg-cream);
+      cursor: pointer;
+    }
+    input[type="file"]:hover {
+      border-color: var(--gold-accent);
+      background: var(--gold-soft);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 19px;
+      border-radius: var(--radius-md);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-decoration: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0px) scale(0.99);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--forest-dark) 0%, var(--forest-mid) 100%);
+      color: #FFFFFF;
+      border: 1px solid rgba(198, 161, 91, 0.25);
+      box-shadow: 0 6px 16px -6px rgba(19, 49, 39, 0.45);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--forest-deep) 0%, var(--forest-dark) 100%);
+      box-shadow: 0 10px 22px -6px rgba(19, 49, 39, 0.55);
+      transform: translateY(-1px);
+    }
+    .btn-full { width: 100%; padding: 13px 20px; font-size: 14px; }
+
+    .btn-outline {
+      background: var(--bg-surface);
+      color: var(--forest-dark);
+      border: 1px solid var(--border-light);
+      box-shadow: 0 1px 2px rgba(13, 36, 29, 0.03);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background: var(--bg-cream);
+      border-color: var(--gold-accent);
+      color: var(--forest-deep);
+    }
+
+    .btn-danger-outline {
+      background: var(--bg-surface);
+      color: var(--danger);
+      border: 1px solid #EBC6C6;
+    }
+    .btn-danger-outline:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #CFA962 0%, #B38B42 100%);
+      color: #FFFFFF;
+      box-shadow: 0 6px 16px -6px rgba(157, 121, 56, 0.5);
+    }
+    .btn-gold:hover:not(:disabled) {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px -6px rgba(157, 121, 56, 0.6);
+    }
+
+    .btn-sm { padding: 7px 13px; font-size: 12px; border-radius: var(--radius-sm); }
+
+    .auth-error {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(180, 67, 67, 0.25);
+      font-size: 13px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* =========================================================
+       TOPBAR & NAVIGATION — VETRO SATINATO & ELEGANZA EDITORIALE
+       ========================================================= */
+    #app-shell { display: none; min-height: 100vh; }
+
+    .topbar {
+      background: rgba(251, 249, 245, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-light);
+      padding: 13px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      position: sticky;
+      top: 3px;
+      z-index: 25;
+    }
+
+    .profile-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .profile-switcher {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-light);
+      box-shadow: inset 0 1px 2px rgba(13, 36, 29, 0.04);
+    }
+
+    .profile-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 17px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+
+    .profile-btn:hover:not(.active) {
+      color: var(--forest-deep);
+    }
+
+    .profile-btn.active {
+      background: linear-gradient(135deg, var(--forest-deep) 0%, var(--forest-mid) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px -3px rgba(13, 36, 29, 0.35);
+    }
+
+    .user-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      padding: 5px 7px 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      box-shadow: 0 2px 6px rgba(13, 36, 29, 0.03);
+    }
+
+    .user-pill::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold-accent);
+      flex-shrink: 0;
+    }
+
+    .nav-bar {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-light);
+      padding: 0 28px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav-bar::-webkit-scrollbar { display: none; }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      padding: 14px 15px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 2.5px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: var(--transition-smooth);
+      position: relative;
+    }
+
+    .nav-item svg {
+      width: 15px;
+      height: 15px;
+      opacity: 0.72;
+      transition: var(--transition-smooth);
+      flex-shrink: 0;
+    }
+
+    .nav-item:hover {
+      color: var(--forest-deep);
+    }
+
+    .nav-item:hover svg {
+      opacity: 1;
+      color: var(--gold-deep);
+    }
+
+    .nav-item.active {
+      color: var(--forest-deep);
+      border-bottom-color: var(--gold-accent);
+    }
+
+    .nav-item.active svg {
+      opacity: 1;
+      color: var(--gold-deep);
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 32px 22px 76px;
+    }
+
+    .section-view {
+      display: none;
+      animation: sectionFade 0.28s ease-out;
+    }
+    .section-view.active { display: block; }
+
+    @keyframes sectionFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold-deep);
+      margin-bottom: 6px;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 18px;
+      height: 1.5px;
+      background: var(--gold-accent);
+      display: inline-block;
+    }
+
+    .page-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      line-height: 1.12;
+      letter-spacing: -0.01em;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      margin-bottom: 26px;
+      max-width: 780px;
+    }
+
+    /* =========================================================
+       KPI CARDS — CHIAREZZA BANCARIA & FINITURE SARTORIALI
+       ========================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+      .kpi-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+      .kpi-grid.cols-5 { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px 20px 20px 23px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition-smooth);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-card-hover);
+      border-color: #D7CEBE;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 16px;
+      bottom: 16px;
+      width: 3.5px;
+      border-radius: 0 4px 4px 0;
+      background: var(--forest-dark);
+    }
+
+    .kpi-card.income::before { background: var(--success); }
+    .kpi-card.expense::before { background: var(--gold-accent); }
+    .kpi-card.diff::before { background: var(--forest-light); }
+    .kpi-card.reserve::before { background: #75847D; }
+    .kpi-card.danger::before { background: var(--danger); }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      letter-spacing: -0.02em;
+    }
+
+    /* =========================================================
+       HERO BALANCE CARD — IL CUORE SCENOGRAFICO DI AUREA
+       ========================================================= */
+    .hero-balance-card {
+      background:
+        radial-gradient(circle at 90% 12%, rgba(198, 161, 91, 0.22) 0%, transparent 52%),
+        radial-gradient(circle at 12% 95%, rgba(43, 94, 76, 0.35) 0%, transparent 55%),
+        linear-gradient(135deg, #0B2019 0%, #14352A 52%, #1D4B3C 100%);
+      color: #FFFFFF;
+      border-radius: 26px;
+      padding: 30px 32px;
+      box-shadow: var(--shadow-hero);
+      border: 1px solid rgba(198, 161, 91, 0.38);
+      position: relative;
+      overflow: hidden;
+      margin-top: 20px;
+      margin-bottom: 30px;
+    }
+
+    .hero-balance-card::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 20px;
+      border: 1px solid rgba(198, 161, 91, 0.14);
+      pointer-events: none;
+    }
+
+    .hero-watermark {
+      position: absolute;
+      right: 26px;
+      bottom: -18px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 132px;
+      font-weight: 700;
+      color: rgba(198, 161, 91, 0.07);
+      pointer-events: none;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .hero-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .hero-status {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      background: rgba(198, 161, 91, 0.14);
+      border: 1px solid rgba(198, 161, 91, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .hero-split-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    @media (min-width: 768px) {
+      .hero-split-grid {
+        grid-template-columns: 1.25fr 1fr 1fr;
+        align-items: stretch;
+      }
+    }
+
+    .hero-amount {
+      font-size: 40px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-top: 4px;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+    }
+
+    .hero-sub-box {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(198, 161, 91, 0.22);
+      border-radius: 16px;
+      padding: 14px 17px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: var(--transition-smooth);
+    }
+
+    .hero-sub-box:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(198, 161, 91, 0.38);
+    }
+
+    .hero-sub-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: rgba(255, 255, 255, 0.72);
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .hero-sub-value {
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-bottom-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-caption {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.84);
+    }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-hero-edit {
+      background: rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(8px);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+    }
+    .btn-hero-edit:hover {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .btn-hero-gold {
+      background: linear-gradient(135deg, #E3C483 0%, #C6A15B 55%, #B18A42 100%);
+      color: #0B2019;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 18px -4px rgba(198, 161, 91, 0.45);
+      transition: var(--transition-smooth);
+    }
+    .btn-hero-gold:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px -4px rgba(198, 161, 91, 0.6);
+    }
+
+    /* =========================================================
+       CARDS, GRIDS, CHIPS & TABLES
+       ========================================================= */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-light);
+      border-radius: 22px;
+      padding: 25px 26px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 22px;
+      transition: var(--transition-smooth);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--forest-deep);
+      letter-spacing: -0.01em;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 768px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+      margin-bottom: 15px;
+    }
+
+    .cat-chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--bg-cream);
+      border: 1px solid var(--border-light);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest-dark);
+      transition: var(--transition-smooth);
+    }
+
+    .cat-chip:hover {
+      border-color: var(--gold-accent);
+      background: var(--gold-soft);
+    }
+
+    .cat-chip button {
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 0 2px;
+      transition: color 0.18s;
+    }
+    .cat-chip button:hover { color: var(--danger); }
+
+    .table-scroll {
+      overflow-x: auto;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      background: var(--bg-cream);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid rgba(240, 235, 225, 0.75);
+      vertical-align: middle;
+      transition: background-color 0.16s ease;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover td {
+      background-color: #FCFBF8;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    .badge-in {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(27, 107, 71, 0.16);
+    }
+    .badge-out {
+      background: var(--gold-soft);
+      color: var(--gold-deep);
+      border: 1px solid rgba(198, 161, 91, 0.28);
+    }
+    .badge-transfer {
+      background: var(--forest-tint);
+      color: var(--forest-dark);
+      border: 1px solid rgba(19, 49, 39, 0.18);
+    }
+    .badge-dup {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid rgba(153, 100, 18, 0.22);
+    }
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(180, 67, 67, 0.22);
+    }
+
+    .amount-in { color: var(--success); font-weight: 700; }
+    .amount-out { color: var(--forest-deep); font-weight: 700; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      background: var(--bg-cream);
+      border-radius: 14px;
+    }
+
+    /* =========================================================
+       MODALS, AI BRIEFING NOTES & ALERTS
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 32, 25, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-box {
+      background: var(--bg-surface);
+      border-radius: 24px;
+      padding: 30px;
+      width: 100%;
+      max-width: 465px;
+      border: 1px solid var(--border-light);
+      box-shadow: 0 28px 64px -16px rgba(11, 32, 25, 0.35), 0 0 0 1px rgba(198, 161, 91, 0.22);
+      position: relative;
+      overflow: hidden;
+      animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 24px;
+      right: 24px;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--gold-accent), transparent);
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .ai-box {
+      background: linear-gradient(145deg, #EFF5F2 0%, #F9F7F2 100%);
+      border: 1px solid #D3E1DB;
+      border-left: 3.5px solid var(--gold-accent);
+      border-radius: 14px;
+      padding: 18px 20px;
+      font-size: 13.8px;
+      color: var(--forest-deep);
+      margin-top: 14px;
+      line-height: 1.68;
+      box-shadow: 0 4px 14px -6px rgba(19, 49, 39, 0.08);
+    }
+
+    .alert-box {
+      background: var(--warning-soft);
+      border: 1px solid #EED6A3;
+      border-left: 3.5px solid #C88A24;
+      border-radius: 14px;
+      padding: 15px 18px;
+      font-size: 13.5px;
+      color: var(--warning);
+      margin-bottom: 18px;
+      line-height: 1.58;
+    }
+
+    .alert-box.danger {
+      background: var(--danger-soft);
+      border-color: #E8C4C4;
+      border-left-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      width: 100%;
+      padding: 8px;
+      background: var(--bg-cream);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+    }
+
+    @media (max-width: 640px) {
+      .topbar { padding: 12px 16px; }
+      .nav-bar { padding: 0 12px; }
+      .container { padding: 22px 14px 60px; }
+      .page-title { font-size: 29px; }
+      .hero-balance-card { padding: 22px 20px; border-radius: 22px; }
+      .hero-amount { font-size: 32px; }
+      .card { padding: 20px 18px; border-radius: 18px; }
+      .auth-card { padding: 30px 22px; }
+    }
+  
+    .simple-dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
+    .simple-stat{background:var(--card-bg,#fff);border:1px solid var(--border);border-radius:16px;padding:18px}
+    .simple-stat small{display:block;color:var(--text-secondary);font-weight:600;margin-bottom:8px}
+    .simple-stat strong{font-size:clamp(20px,3vw,28px);font-weight:800}
+    .simple-note{font-size:12px;color:var(--text-secondary);margin-top:7px}
+    .simple-tax-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .simple-tax-result{background:var(--surface,#f6f7f8);border-radius:14px;padding:18px;margin-top:16px}
+    #kpi-row-main,.hero-balance-card,#attivita-unbilled-wrap{display:none!important}\n    .quick-fab{position:fixed;right:22px;bottom:22px;z-index:9999;border:0;border-radius:999px;padding:16px 22px;background:var(--primary,#253b35);color:white;font-weight:800;box-shadow:0 8px 26px #0003;cursor:pointer}
+    #view-stipendio > :not(#simple-tax-panel){display:none!important}
+    @media(max-width:760px){.simple-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.simple-tax-grid{grid-template-columns:1fr}.quick-fab{right:14px;bottom:14px}}
+
+
+    .simple-dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+    .simple-stat{padding:16px 14px;min-width:0}
+    .simple-stat small{font-size:13px;line-height:1.35}
+    .simple-stat strong{font-size:clamp(19px,2.7vw,27px);overflow-wrap:anywhere}
+    .simple-bank-card{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#173c31;color:#fff;border-radius:18px;padding:18px 20px;margin:0 0 22px;box-shadow:0 8px 22px #173c3120}
+    .simple-bank-card small{display:block;color:#d7e5dc;font-size:13px;font-weight:600;margin-bottom:5px}
+    .simple-bank-card strong{display:block;font-size:clamp(24px,4vw,32px);font-weight:800}
+    .simple-bank-edit{border:1px solid #d5c18b;background:#f8f4e8;color:#173c31;border-radius:12px;padding:10px 14px;font-weight:700;white-space:nowrap}
+    .quick-add{position:fixed;right:22px;bottom:28px;z-index:10000}
+    .quick-fab{width:64px;height:64px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#164b3b;color:#fff;font-size:38px;line-height:1;font-weight:400;box-shadow:0 7px 22px #0004;cursor:pointer;transition:transform .18s ease,background .18s ease}
+    .quick-fab.is-open{transform:rotate(45deg);background:#23644f}
+    .quick-add-menu{position:absolute;right:4px;bottom:76px;display:flex;flex-direction:column;gap:9px;min-width:205px;opacity:0;visibility:hidden;transform:translateY(8px);transition:all .18s ease}
+    .quick-add-menu.open{opacity:1;visibility:visible;transform:translateY(0)}
+    .quick-add-menu button{display:flex;align-items:center;gap:10px;border:1px solid #e4e0d5;border-radius:15px;padding:13px 16px;background:#fff;color:#183b31;font-weight:700;font-size:14px;box-shadow:0 5px 18px #0002;text-align:left}
+    .quick-add-menu button span{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#e2f1e9;color:#164b3b;font-size:19px}
+    @media(max-width:760px){.simple-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.simple-stat{padding:13px 11px}.simple-bank-card{padding:16px}.quick-add{right:18px;bottom:25px}.quick-fab{width:60px;height:60px}}
+
+</style>
+</head>
+<body>
+
+  <div id="save-error-banner" role="alert" aria-live="polite" style="display:none;position:fixed;left:14px;right:14px;bottom:14px;z-index:9999;background:#fff3f0;border:1px solid #d88b7d;color:#7a2d22;padding:13px 16px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.18);font:600 13px/1.45 'Plus Jakarta Sans',sans-serif;">
+  <span id="save-error-message">Impossibile salvare i dati.</span>
+  <button type="button" onclick="retryAureaSave()" style="margin-left:10px;padding:7px 12px;border:0;border-radius:8px;background:#7a2d22;color:#fff;font-weight:700;cursor:pointer;">Riprova</button>
+</div>
+
+
+
+  <!-- SCHERMATA DI ACCESSO / REGISTRAZIONE -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <div class="brand-mark">
+        <div class="brand-badge">AU</div>
+        <div>
+          <div class="brand-title">Aurea</div>
+          <div class="brand-sub">Private Wealth & Atelier</div>
+        </div>
+      </div>
+
+      <div class="cloud-pill">
+        <span class="cloud-dot"></span>
+        <span>Cloud Firebase Attivo · Sincronizzazione Multi-Dispositivo</span>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthMode('login')">Accedi</button>
+        <button class="auth-tab" id="tab-register" onclick="switchAuthMode('register')">Crea Account</button>
+      </div>
+
+      <div id="auth-error" class="auth-error"></div>
+
+      <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+        <div class="form-group" id="name-group" style="display:none;">
+          <label>Nome o Nome Attività</label>
+          <input type="text" id="auth-name" placeholder="Es. Alessandra" />
+        </div>
+
+        <div class="form-group" id="initial-profile-group" style="display:none;">
+          <label>Scegli il tuo profilo iniziale</label>
+          <div class="profile-choice-grid">
+            <button type="button" class="profile-choice-btn" id="choice-attivita" onclick="selectInitialProfile('attivita')">
+              <span class="profile-choice-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+              </span>
+              <span class="profile-choice-title">Attività</span>
+              <span class="profile-choice-desc">Forfettario/Ordinario, INPS, F24, stipendio</span>
+            </button>
+            <button type="button" class="profile-choice-btn selected" id="choice-casa" onclick="selectInitialProfile('casa')">
+              <span class="profile-choice-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </span>
+              <span class="profile-choice-title">Casa & Personale</span>
+              <span class="profile-choice-desc">Mutuo/affitto, bollette, carburante, shopping</span>
+            </button>
+          </div>
+          <small style="display:block;margin-top:8px;font-size:11.5px;color:var(--text-muted);line-height:1.45;">
+            Potrai creare l'altro profilo in qualsiasi momento dentro l'app con conti separati e giroconto stipendio collegato.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="auth-email" required placeholder="nome@email.it" />
+        </div>
+        <div class="form-group">
+          <label>Password (minimo 6 caratteri)</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="auth-submit-btn">Accedi ad Aurea</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICAZIONE PRINCIPALE -->
+  <div id="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" style="margin-bottom:0;">
+        <div class="brand-badge" style="width:40px;height:40px;font-size:20px;border-radius:12px;">AU</div>
+        <div>
+          <div class="brand-title" style="font-size:24px;">Aurea</div>
+          <div class="brand-sub" style="font-size:9.5px;">Patrimonio & Attività</div>
+        </div>
+      </div>
+
+      <div class="profile-controls">
+        <div class="profile-switcher" id="active-profile-switcher"></div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-add-second-profile" onclick="addSecondProfile()" style="display:none;">
+          + Aggiungi profilo
+        </button>
+      </div>
+
+      <div class="user-pill">
+        <span id="current-user-email">utente@email.it</span>
+        <button class="btn btn-outline btn-sm" onclick="logoutUser()">Esci</button>
+      </div>
+    </header>
+
+    <nav class="nav-bar">
+      <button class="nav-item active" onclick="showView('panoramica', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+        Panoramica
+      </button>
+      <button class="nav-item" onclick="showView('movimenti', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Categorie & Movimenti
+      </button>
+      <button class="nav-item" onclick="showView('ricorrenti', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        Spese Ricorrenti
+      </button>
+      <button class="nav-item" id="nav-stipendio" onclick="showView('stipendio', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Fisse, Tasse & Stipendio
+      </button>
+      <button class="nav-item" onclick="showView('importa', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Importa Estratto Conto
+      </button>
+      <button class="nav-item" onclick="showView('report', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Report & Grafici
+      </button>
+      <button class="nav-item" onclick="showView('consulente', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6z"/></svg>
+        Consulente IA
+      </button>
+    </nav>
+
+    <main class="container">
+
+      <!-- 1. PANORAMICA -->
+      <section id="view-panoramica" class="section-view active">
+        <div class="eyebrow">PANORAMICA · <span id="profile-label-eyebrow">CASA & PERSONALE</span></div>
+        <h1 class="page-title">La tua situazione, a colpo d’occhio</h1>
+        <p class="page-subtitle">La situazione del mese, semplice e senza calcoli complicati.</p>
+        <div class="simple-dashboard-grid" id="simple-dashboard-grid">
+          <div class="simple-stat"><small>Entrate fatturate</small><strong id="home-invoiced">0,00 €</strong></div>
+          <div class="simple-stat" id="home-extra-wrap"><small>Liquidità Extra</small><strong id="home-extra">0,00 €</strong></div>
+          <div class="simple-stat"><small>Uscite</small><strong id="home-expenses">0,00 €</strong></div>
+          <div class="simple-stat"><small>Saldo del mese</small><strong id="home-month-balance">0,00 €</strong></div>
+        </div>
+        <div class="simple-bank-card">
+          <div><small>Saldo conto</small><strong id="home-bank-balance">0,00 €</strong></div>
+          <button type="button" class="simple-bank-edit" onclick="openBankModal()">Modifica saldo</button>
+        </div>
+        <div id="home-total-extra-wrap" hidden><strong id="home-total-liquidity">0,00 €</strong></div>
+
+        <div class="kpi-grid cols-4" id="kpi-row-main">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label">Totale conto bancario</span>
+              <button class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="openBankModal()">Modifica</button>
+            </div>
+            <div class="kpi-value tabular" id="kpi-bank">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-bank-base-sub">Base: 0,00 €</div>
+          </div>
+
+          <div class="kpi-card income">
+            <div class="kpi-top">
+              <span class="kpi-label">Entrate registrate</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-income">0,00 €</div>
+            <div class="kpi-sub" id="kpi-income-sub">Totale storico profilo</div>
+          </div>
+
+          <div class="kpi-card expense">
+            <div class="kpi-top">
+              <span class="kpi-label">Uscite operative</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-expense">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-expense-sub">Esclusi prelievi stipendio</div>
+          </div>
+
+          <div class="kpi-card diff">
+            <div class="kpi-top">
+              <span class="kpi-label">Margine operativo</span>
+            </div>
+            <div class="kpi-value tabular" id="kpi-diff">0,00 €</div>
+            <div class="kpi-sub">Entrate − Uscite operative</div>
+          </div>
+        </div>
+
+        <!-- Riquadro dedicato SOLO al profilo Attività -->
+        <div id="attivita-unbilled-wrap" style="display:none;margin-bottom:16px;">
+          <div class="kpi-grid cols-4">
+            <div class="kpi-card reserve">
+              <div class="kpi-top">
+                <span class="kpi-label">Liquidità Extra (Cassa)</span>
+                <button class="btn btn-outline btn-sm" style="padding:3px 9px;font-size:11px;" onclick="openUnbilledModal()">Modifica</button>
+              </div>
+              <div class="kpi-value tabular" id="kpi-unbilled">0,00 €</div>
+              <div class="kpi-sub">Contanti o fondi fuori conto</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Stipendi Prelevati (Anno)</span>
+              </div>
+              <div class="kpi-value tabular" id="kpi-withdrawn-year">0,00 €</div>
+              <div class="kpi-sub">Giroconti verso Casa & Personale</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-balance-card">
+          <div class="hero-watermark">AU</div>
+          <div class="hero-top-row">
+            <span class="hero-eyebrow">PATRIMONIO LIQUIDO & DISPONIBILITÀ REALE</span>
+            <span class="hero-status" id="hero-profile-tag">● CONTO CASA & PERSONALE</span>
+          </div>
+
+          <div class="hero-split-grid">
+            <div>
+              <span class="hero-sub-label">Saldo Generale (Banca + Cassa)</span>
+              <div class="hero-amount tabular" id="hero-total-balance">0,00 €</div>
+            </div>
+            <div class="hero-sub-box">
+              <span class="hero-sub-label">Vincolato Tasse / INPS / Fisse</span>
+              <div class="hero-sub-value tabular" id="hero-locked-reserve" style="color:#F2D492;">0,00 €</div>
+            </div>
+            <div class="hero-sub-box">
+              <span class="hero-sub-label">Liquidità Davvero Libera</span>
+              <div class="hero-sub-value tabular" id="hero-free-liquidity" style="color:#9CE6C1;">0,00 €</div>
+            </div>
+          </div>
+
+          <div class="hero-bottom-row">
+            <span class="hero-caption" id="hero-caption-text">Disponibilità liquida reale del profilo.</span>
+            <div class="hero-actions">
+              <button type="button" class="btn-hero-gold" id="btn-hero-salary-transfer" onclick="openSalaryTransferModal()" style="display:none;">Preleva Stipendio → Casa</button>
+              <button type="button" class="btn-hero-edit" onclick="openBankModal()">Allinea / Imposta Conto</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- INSERIMENTO RAPIDO -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Registra un nuovo movimento</h2>
+          </div>
+          <form onsubmit="addTransaction(event)">
+            <div class="form-row">
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo</label>
+                <select id="tx-type" onchange="populateCategorySelects()">
+                  <option value="expense">Uscita (-)</option>
+                  <option value="income">Entrata (+)</option>
+                </select>
+              </div>
+              <div id="tx-invoice-wrap" style="display:none;">
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo di entrata</label>
+                <select id="tx-invoice-status"><option value="invoiced">Fatturata</option><option value="unbilled">Liquidità Extra</option></select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Importo (€)</label>
+                <input type="number" step="0.01" min="0.01" id="tx-amount" required placeholder="0,00" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Data</label>
+                <input type="date" id="tx-date" required />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Categoria</label>
+                <select id="tx-category"></select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div style="grid-column: 1 / -1;">
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Descrizione</label>
+                <input type="text" id="tx-desc" required placeholder="Es. Spesa supermercato / Servizio completo" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Salva Movimento</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Ultimi movimenti</h2>
+          </div>
+          <div class="table-scroll" id="recent-tx-container"></div>
+        </div>
+      </section>
+
+      <!-- 2. MOVIMENTI & CATEGORIE -->
+      <section id="view-movimenti" class="section-view">
+        <div class="eyebrow">ARCHIVIO & PERSONALIZZAZIONE</div>
+        <h1 class="page-title">Tutti i movimenti e categorie</h1>
+        <p class="page-subtitle">Aggiungi, rinomina o elimina categorie suggerite e modifica la categoria di qualsiasi movimento anche dopo il salvataggio.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Gestione categorie del profilo attivo</h2>
+          </div>
+          <form onsubmit="addCustomCategory(event)" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+            <select id="new-cat-type" style="max-width:175px;">
+              <option value="expense">Categoria Uscita</option>
+              <option value="income">Categoria Entrata</option>
+            </select>
+            <input type="text" id="new-cat-name" placeholder="Nuova categoria (es. Commercialista, Carburante)..." required style="flex:1;min-width:200px;" />
+            <button type="submit" class="btn btn-primary">Aggiungi Categoria</button>
+          </form>
+
+          <div class="grid-2">
+            <div>
+              <strong style="font-size:11.5px;letter-spacing:0.06em;color:var(--text-secondary);text-transform:uppercase;">Categorie Uscita</strong>
+              <div class="cat-chip-list" id="expense-cats-list"></div>
+            </div>
+            <div>
+              <strong style="font-size:11.5px;letter-spacing:0.06em;color:var(--text-secondary);text-transform:uppercase;">Categorie Entrata</strong>
+              <div class="cat-chip-list" id="income-cats-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Elenco Movimenti (Categoria modificabile)</h2>
+            <input type="text" id="search-tx" oninput="renderAll()" placeholder="Cerca descrizione o categoria..." style="max-width:270px;" />
+          </div>
+          <div class="table-scroll" id="all-tx-container"></div>
+        </div>
+      </section>
+
+      <!-- 3. SPESE RICORRENTI -->
+      <section id="view-ricorrenti" class="section-view">
+        <div class="eyebrow">AUTOMAZIONE PROTETTA</div>
+        <h1 class="page-title">Spese ed entrate ricorrenti</h1>
+        <p class="page-subtitle">Protezione anti-duplicato integrata: ogni voce viene contrassegnata una volta registrata nel mese corrente e alimenta la proiezione di cassa a 12 mesi.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Nuova voce ricorrente</h2>
+          </div>
+          <form onsubmit="addRecurring(event)">
+            <div class="form-row">
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Tipo</label>
+                <select id="rec-type" onchange="populateRecCategories()">
+                  <option value="expense">Uscita Ricorrente</option>
+                  <option value="income">Entrata Ricorrente</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Importo (€)</label>
+                <input type="number" step="0.01" min="0.01" id="rec-amount" required placeholder="0,00" />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Giorno del mese</label>
+                <input type="number" min="1" max="31" id="rec-day" value="1" required />
+              </div>
+              <div>
+                <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Categoria</label>
+                <select id="rec-category"></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Descrizione</label>
+              <input type="text" id="rec-desc" required placeholder="Es. Mutuo/Affitto, Bolletta luce, Commercialista" />
+            </div>
+            <button type="submit" class="btn btn-primary">Salva Ricorrenza</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Voci ricorrenti attive (Mese corrente)</h2>
+            <button class="btn btn-gold btn-sm" id="btn-apply-missing-rec" onclick="applyAllRecurringThisMonth()">Registra mancanti del mese</button>
+          </div>
+          <div class="table-scroll" id="recurring-list-container"></div>
+        </div>
+      </section>
+
+      <!-- 4. FISSE, TASSE, SCADENZE & STIPENDIO -->
+      <section id="view-stipendio" class="section-view">
+        <div id="simple-tax-panel" class="card">
+          <div class="eyebrow">SOLO PROFILO ATTIVITÀ</div>
+          <h1 class="page-title">Quanto mettere da parte</h1>
+          <p class="page-subtitle">Inserisci le tue previsioni annuali. Aurea le divide in 12 quote mensili e ti aiuta a capire quanto lasciare sul conto.</p>
+          <div class="simple-tax-grid">
+            <div><label>Tasse previste in un anno (€)</label><input id="simple-annual-tax" type="number" min="0" step="0.01" placeholder="Es. 2500"></div>
+            <div><label>INPS previsto in un anno (€)</label><input id="simple-annual-inps" type="number" min="0" step="0.01" placeholder="Es. 4000"></div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:14px" onclick="saveSimpleTaxSettings()">Salva importi annuali</button>
+          <div class="simple-tax-result">
+            <div class="simple-dashboard-grid" style="margin:0">
+              <div><small>Quota tasse al mese</small><h2 id="simple-month-tax">0,00 €</h2></div>
+              <div><small>Quota INPS al mese</small><h2 id="simple-month-inps">0,00 €</h2></div>
+              <div><small>Totale da lasciare ogni mese</small><h2 id="simple-month-total">0,00 €</h2></div>
+              <div><small>Disponibile stimato da prelevare</small><h2 id="simple-withdrawable">0,00 €</h2></div>
+            </div>
+            <p class="simple-note" id="simple-tax-explanation">Stima gestionale basata sugli importi annuali inseriti e sui movimenti registrati. Non è un calcolo fiscale ufficiale.</p>
+          </div>
+        </div>
+
+        <div class="eyebrow">MOTORE FISCALE, SALVADANAIO CUMULATIVO & PRELIEVO</div>
+        <h1 class="page-title">Fisse, Tasse, Scadenze & Stipendio</h1>
+        <p class="page-subtitle">Calcolo cumulativo con trascinamento dei mesi precedenti, accantonamento fiscale dinamico su incassi/aliquote, giroconto stipendio e proiezione di cassa a 12 mesi.</p>
+
+        <div id="cashflow-warning-banner"></div>
+
+        <div class="kpi-grid cols-4">
+          <div class="kpi-card expense">
+            <div class="kpi-top"><span class="kpi-label">Quota Fisse Annue</span></div>
+            <div class="kpi-value tabular" id="kpi-annual-fixed">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-monthly-fixed">Quota mensile: 0,00 €</div>
+          </div>
+
+          <div class="kpi-card reserve">
+            <div class="kpi-top"><span class="kpi-label">Tasse & INPS Maturati (YTD)</span></div>
+            <div class="kpi-value tabular" id="kpi-ytd-tax-inps">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-monthly-tax-inps">Quota mese: 0,00 €</div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top"><span class="kpi-label">Salvadanaio Vincolato Totale</span></div>
+            <div class="kpi-value tabular" id="kpi-cumulative-locked">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-carryover-sub">Trascinamento prec.: 0,00 €</div>
+          </div>
+
+          <div class="kpi-card income">
+            <div class="kpi-top">
+              <span class="kpi-label">Stipendio Prelevabile Ora</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-quick-transfer-salary" style="padding:3px 9px;font-size:11px;display:none;" onclick="openSalaryTransferModal(true)">Preleva</button>
+            </div>
+            <div class="kpi-value tabular" id="kpi-safe-salary">0,00 €</div>
+            <div class="kpi-sub tabular" id="kpi-salary-month-label">Mese selezionato</div>
+          </div>
+        </div>
+
+        <!-- CONFIGURAZIONE REGIME FISCALE & INPS -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Regime Fiscale, Aliquote & Fondo Imprevisti</h2>
+            <select id="fiscal-regime-select" onchange="saveFiscalSettings()" style="max-width:270px;">
+              <option value="forfettario">Regime Forfettario (Coefficiente + INPS)</option>
+              <option value="ordinario">Regime Ordinario / Stima Fissa</option>
+            </select>
+          </div>
+
+          <!-- Campi Forfettario -->
+          <div id="forfettario-settings-grid" class="form-row">
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Coefficiente Redditività (%)</label>
+              <input type="number" step="1" min="1" max="100" id="coeff-redditivita-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Imposta Sostitutiva (%)</label>
+              <input type="number" step="0.5" min="0" max="50" id="imposta-pct-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">INPS Fissi Annui (€)</label>
+              <input type="number" step="10" min="0" id="inps-fixed-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">INPS Eccedenza (% oltre minimale)</label>
+              <input type="number" step="0.1" min="0" max="50" id="inps-var-pct-input" onchange="saveFiscalSettings()" />
+            </div>
+          </div>
+
+          <!-- Campi Ordinario / Manuale -->
+          <div id="ordinario-settings-grid" class="form-row" style="display:none;">
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Aliquota Stimata su Utile (%)</label>
+              <input type="number" step="0.5" min="0" max="70" id="ordinario-tax-pct-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Minimale INPS Annuo (€)</label>
+              <input type="number" step="50" min="0" id="inps-minimale-ordinario-input" onchange="saveFiscalSettings()" />
+            </div>
+          </div>
+
+          <!-- Campi Imprevisti & Minimale INPS -->
+          <div class="form-row">
+            <div id="inps-minimale-wrap">
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Soglia Minimale Reddito INPS (€/anno)</label>
+              <input type="number" step="50" min="0" id="inps-minimale-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Fondo Imprevisti (% su Incassi)</label>
+              <input type="number" step="0.5" min="0" max="80" id="contingency-pct-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Extra Fondo Imprevisti Fisso (€/mese)</label>
+              <input type="number" step="10" min="0" id="contingency-fixed-input" onchange="saveFiscalSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Mese Analizzato</label>
+              <input type="month" id="salary-month-picker" onchange="renderSalaryPlanner()" />
+            </div>
+          </div>
+
+          <div id="salary-breakdown-box" class="ai-box"></div>
+          <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-gold btn-sm" onclick="askAISalaryPlan()">Analisi Fiscale & Piano Prelievo con Gemini</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-card-salary-transfer" style="display:none;" onclick="openSalaryTransferModal(true)">Registra Prelievo Stipendio (Giroconto)</button>
+          </div>
+          <div id="ai-salary-plan-output" class="ai-box" style="display:none;"></div>
+        </div>
+
+        <!-- SPESE FISSE ANNUALI E SCADENZE REALI (F24 / INPS / ASSICURAZIONI) -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Spese Fisse Annuali (Quote /12)</h2></div>
+            <form onsubmit="addAnnualFixedItem(event)" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <input type="text" id="annual-fixed-name" required placeholder="Es. Assicurazione, Software, TARI..." style="flex:1;min-width:160px;" />
+              <input type="number" step="0.01" min="0.01" id="annual-fixed-amount" required placeholder="Annuo (€)" style="max-width:130px;" />
+              <button type="submit" class="btn btn-primary btn-sm">Aggiungi</button>
+            </form>
+            <div class="table-scroll" id="annual-fixed-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h2 class="card-title">Scadenze Fiscali & F24 Reali</h2></div>
+            <form onsubmit="addFiscalDeadline(event)" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+              <input type="date" id="deadline-date" required style="max-width:145px;" />
+              <input type="text" id="deadline-name" required placeholder="Es. F24 Saldo/Acconto, Rata INPS..." style="flex:1;min-width:150px;" />
+              <input type="number" step="0.01" min="0.01" id="deadline-amount" required placeholder="Importo (€)" style="max-width:120px;" />
+              <button type="submit" class="btn btn-primary btn-sm">Aggiungi</button>
+            </form>
+            <div class="table-scroll" id="fiscal-deadlines-list"></div>
+          </div>
+        </div>
+
+        <!-- TABELLA CUMULATIVA ANNO -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Prospetto Cumulativo Anno (Con Trascinamento)</h2>
+          </div>
+          <div class="table-scroll" id="monthly-salary-table"></div>
+        </div>
+
+        <!-- PROIEZIONE DI CASSA A 12 MESI -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Proiezione di Cassa Prossimi 12 Mesi</h2>
+          </div>
+          <div class="form-row">
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Incasso Mensile Stimato (€) <small>(0 = media ultimi 3 mesi)</small></label>
+              <input type="number" step="50" min="0" id="proj-monthly-income-input" onchange="saveProjectionSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Stipendio Mensile Pianificato (€)</label>
+              <input type="number" step="50" min="0" id="proj-planned-salary-input" onchange="saveProjectionSettings()" />
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;color:var(--text-secondary);">Media Incassi Storica Rilevata</label>
+              <input type="text" id="proj-avg-income-display" readonly style="background:var(--bg-subtle);font-weight:700;" />
+            </div>
+          </div>
+          <div class="chart-wrap" style="margin-bottom:18px;"><canvas id="cashflowProjChart"></canvas></div>
+          <div class="table-scroll" id="cashflow-projection-table"></div>
+        </div>
+      </section>
+
+      <!-- 5. IMPORTA ESTRATTO CONTO -->
+      <section id="view-importa" class="section-view">
+        <div class="eyebrow">IMPORTAZIONE BANCARIA INTELLIGENTE</div>
+        <h1 class="page-title">Importa estratto conto</h1>
+        <p class="page-subtitle">Supporto nativo a colonne separate Dare/Avere (Uscite/Entrate), controllo anti-duplicati automatico su movimenti già registrati e categorizzazione Gemini.</p>
+
+        <div class="card">
+          <div class="form-group">
+            <label>Seleziona file estratto conto (CSV, TXT, XLS, XLSX o PDF)</label>
+            <input type="file" id="csv-file-input" accept=".csv,.txt,.xls,.xlsx,.pdf" onchange="handleCSVUpload(event)" />
+          </div>
+          <div id="csv-preview-area"></div>
+        </div>
+      </section>
+
+      <!-- 6. REPORT & GRAFICI -->
+      <section id="view-report" class="section-view">
+        <div class="eyebrow">ANALISI DETTAGLIATA</div>
+        <h1 class="page-title">Report giornalieri, mensili e annuali</h1>
+        <p class="page-subtitle">I giroconti stipendio sono separati dai costi operativi reali per non alterare la redditività dell'attività.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Periodo di analisi</h2>
+            <select id="report-granularity" onchange="renderReports()" style="max-width:225px;">
+              <option value="daily">Giornaliero (ultimi 14 giorni)</option>
+              <option value="monthly" selected>Mensile (anno corrente)</option>
+              <option value="yearly">Annuale (storico)</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div>
+              <h3 style="font-size:13.5px;font-weight:600;color:var(--text-secondary);margin-bottom:10px;">Andamento Entrate vs Uscite Operative</h3>
+              <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+            </div>
+            <div>
+              <h3 style="font-size:13.5px;font-weight:600;color:var(--text-secondary);margin-bottom:10px;">Dove spendi di più (Uscite per Categoria)</h3>
+              <div class="chart-wrap"><canvas id="doughnutChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Classifica Spese per Categoria</h2>
+          </div>
+          <div class="table-scroll" id="category-ranking-container"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Tabella Riepilogativa Periodo</h2>
+          </div>
+          <div class="table-scroll" id="report-table-container"></div>
+        </div>
+      </section>
+
+      <!-- 7. CONSULENTE IA (GEMINI) -->
+      <section id="view-consulente" class="section-view">
+        <div class="eyebrow">INTELLIGENZA FINANZIARIA · GEMINI</div>
+        <h1 class="page-title">Consulente IA per il Risparmio</h1>
+        <p class="page-subtitle">Analisi personalizzata basata su liquidità libera reale, salvadanaio fiscale cumulativo, scadenze F24/INPS e proiezione a 12 mesi.</p>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Diagnosi del tuo profilo attivo</h2>
+            <button class="btn btn-primary btn-sm" onclick="generateAIAdvice()">Aggiorna Analisi</button>
+          </div>
+          <div id="ai-diagnosis-output" class="ai-box">Clicca su "Aggiorna Analisi" per ricevere la valutazione di Gemini sul profilo attivo.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Chiedi un consiglio mirato</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px;">
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('risparmio')">Come posso risparmiare questo mese?</button>
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('tasse')">Verifica salvadanaio Tasse e INPS</button>
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('stipendio')">Quanto stipendio posso prelevare?</button>
+            <button class="btn btn-outline btn-sm" onclick="askPresetAI('tagli')">Dove sto spendendo di più?</button>
+          </div>
+          <div style="display:flex;gap:10px;">
+            <input type="text" id="ai-question-input" placeholder="Scrivi una domanda sui tuoi conti..." onkeydown="if(event.key==='Enter') askCustomAI()" />
+            <button class="btn btn-primary" onclick="askCustomAI()">Chiedi</button>
+          </div>
+          <div id="ai-chat-reply" class="ai-box" style="display:none;"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODALE AGGIORNA / ALLINEA SALDO CONTO -->
+  <div class="modal-backdrop" id="bank-modal">
+    <div class="modal-box">
+      <h2 class="card-title" style="margin-bottom:8px;">Imposta / Allinea Conto Bancario</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        Scegli se impostare il <strong>Saldo Attuale Reale</strong> (ricalcolando in automatico il saldo base) oppure il <strong>Saldo Iniziale / Base</strong> da cui sommare/sottrarre tutti i movimenti.
+      </p>
+      <div class="form-group">
+        <label>Modalità di aggiornamento</label>
+        <select id="bank-update-mode">
+          <option value="current">Imposta Saldo Attuale Conto (€) — auto-allinea la base</option>
+          <option value="opening">Imposta Saldo Iniziale / Base Conto (€)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Importo (€)</label>
+        <input type="number" step="0.01" id="bank-balance-input" placeholder="0,00" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeBankModal()">Annulla</button>
+        <button class="btn btn-primary" onclick="saveBankBalance()">Salva Saldo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE LIQUIDITÀ EXTRA (SOLO ATTIVITÀ) -->
+  <div class="modal-backdrop" id="unbilled-modal">
+    <div class="modal-box">
+      <h2 class="card-title" style="margin-bottom:8px;">Liquidità Extra (Cassa)</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        Importo riservato alla cassa contanti o fondi fuori conto del profilo Attività (incluso nella disponibilità reale).
+      </p>
+      <div class="form-group">
+        <label>Importo (€)</label>
+        <input type="number" step="0.01" id="unbilled-input" placeholder="0,00" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeUnbilledModal()">Annulla</button>
+        <button class="btn btn-primary" onclick="saveUnbilledAmount()">Salva Importo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GIROCONTO STIPENDIO (ATTIVITÀ -> CASA & PERSONALE) -->
+  <div class="modal-backdrop" id="salary-transfer-modal">
+    <div class="modal-box">
+      <h2 class="card-title" style="margin-bottom:8px;">Preleva Stipendio (Giroconto Collegato)</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
+        Registra contemporaneamente l'uscita dal profilo <strong>Attività</strong> (separata dai costi operativi) e l'accredito sul profilo <strong>Casa & Personale</strong>.
+      </p>
+      <div id="salary-transfer-hint" class="ai-box" style="margin-top:0;margin-bottom:16px;font-size:12.5px;"></div>
+      <div class="form-group">
+        <label>Importo Stipendio da Trasferire (€)</label>
+        <input type="number" step="0.01" min="0.01" id="salary-transfer-amount" placeholder="0,00" />
+      </div>
+      <div class="form-group">
+        <label>Data Giroconto</label>
+        <input type="date" id="salary-transfer-date" />
+      </div>
+      <div class="form-group">
+        <label>Causale</label>
+        <input type="text" id="salary-transfer-desc" value="Giroconto Stipendio Mensile" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeSalaryTransferModal()">Annulla</button>
+        <button class="btn btn-primary" onclick="confirmSalaryTransfer()">Conferma Giroconto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE RINOMINA CATEGORIA -->
+  <div class="modal-backdrop" id="rename-cat-modal">
+    <div class="modal-box">
+      <h2 class="card-title" style="margin-bottom:8px;">Rinomina categoria</h2>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        Aggiorna il nome della categoria: i movimenti già salvati e i grafici useranno subito il nuovo nome.
+      </p>
+      <div class="form-group">
+        <label>Nuovo nome categoria</label>
+        <input type="text" id="rename-cat-input" />
+      </div>
+      <div style="display:flex;gap:10px;justify-content:flex-end;">
+        <button class="btn btn-outline" onclick="closeRenameCatModal()">Annulla</button>
+        <button class="btn btn-primary" onclick="confirmRenameCategory()">Salva Nome</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE SDK & LOGICA APP -->
+  <script type="module">
+    if (window.Chart) {
+      Chart.defaults.font.family = "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
+      Chart.defaults.color = '#5A6962';
+      Chart.defaults.borderColor = 'rgba(22, 51, 41, 0.06)';
+    }
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyC-YmYUvx3InqPLuwsN0TD8sbUsHA_st4I",
+      authDomain: "aurea-7fca1.firebaseapp.com",
+      projectId: "aurea-7fca1",
+      storageBucket: "aurea-7fca1.firebasestorage.app",
+      messagingSenderId: "282141065178",
+      appId: "1:282141065178:web:23aa0210fa99cefe2b8ae3",
+      measurementId: "G-B9ME0ZSM9G"
+    };
+
+    const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const AUREA_AI_URL = "https://aurea-ai.datesta-acoda.workers.dev";
+
+    // Le date dei campi calendario devono usare il fuso locale, non UTC.
+    function localDateInputValue(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    function localMonthInputValue(date = new Date()) {
+      return localDateInputValue(date).slice(0, 7);
+    }
+
+    // Il Worker IA richiede un Firebase ID token valido.
+    async function getAureaAIHeaders() {
+      const user = auth.currentUser || currentUser;
+      if (!user) throw new Error('Sessione non valida. Accedi nuovamente ad Aurea.');
+      const idToken = await user.getIdToken();
+      if (!idToken) throw new Error('Token di autenticazione non disponibile. Accedi nuovamente.');
+      return {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      };
+    }
+
+
+    let currentUser = null;
+    let authMode = 'login';
+    let selectedInitialProfile = 'casa';
+    let activeProfile = 'casa';
+    let pendingCSV = [];
+    let barChartInstance = null;
+    let doughnutChartInstance = null;
+    let cashflowProjChartInstance = null;
+    let renamingCatInfo = null;
+
+    function createProfileTemplate(kind) {
+      const isAtt = kind === 'attivita';
+      const base = {
+        openingBankBalance: 0,
+        bankBalance: 0,
+        unbilledAmount: 0,
+        simpleAnnualTax: 0,
+        simpleAnnualInps: 0,
+        taxRegime: isAtt ? 'forfettario' : 'ordinario',
+        coeffRedditivita: 67,
+        impostaSostitutivaPct: 5,
+        inpsFixedAnnual: isAtt ? 4500 : 0,
+        inpsMinimaleAnnual: isAtt ? 18555 : 0,
+        inpsVariablePct: isAtt ? 24 : 0,
+        ordinarioTaxPct: 0,
+        contingencyPct: isAtt ? 10 : 5,
+        contingencyFixed: 0,
+        projectedMonthlyIncome: 0,
+        plannedMonthlySalary: 0,
+        annualFixed: [],
+        annualTaxes: [],
+        deadlines: [],
+        transactions: [],
+        recurring: []
+      };
+      if (isAtt) {
+        return {
+          ...base,
+          categories: {
+            expense: ['Commercialista', 'INPS', 'Prodotti', 'Fornitori', 'Tasse & F24', 'Attrezzature', 'Affitto & Utenze Locale', 'Prelievo Stipendio / Compenso', 'Altro'],
+            income: ['Incassi & Prestazioni', 'Vendita Prodotti', 'Pacchetti & Abbonamenti', 'Altre Entrate']
+          }
+        };
+      }
+      return {
+        ...base,
+        categories: {
+          expense: ['Mutuo / Affitto', 'Bolletta Luce', 'Gas & Acqua', 'Spesa Alimentare', 'Carburante', 'Shopping', 'Salute & Farmacia', 'Altro'],
+          income: ['Stipendio / Compenso', 'Rimborsi', 'Entrate Extra']
+        }
+      };
+    }
+
+    function createInitialAccountData(primaryKind) {
+      const chosen = primaryKind === 'attivita' ? 'attivita' : 'casa';
+      return {
+        enabledProfiles: [chosen],
+        profiles: {
+          [chosen]: createProfileTemplate(chosen)
+        }
+      };
+    }
+
+    let appData = createInitialAccountData('casa');
+
+    function normalizeSingleProfile(p, src) {
+      const tpl = createProfileTemplate(p);
+      const s = src || {};
+      const opening = s.openingBankBalance !== undefined ? (Number(s.openingBankBalance) || 0) : (Number(s.bankBalance) || 0);
+
+      // Migrazione eventuali vecchie annualTaxes in scadenze fiscali se deadlines non presente
+      let deadlines = Array.isArray(s.deadlines) ? s.deadlines : [];
+      if (!deadlines.length && Array.isArray(s.annualTaxes) && s.annualTaxes.length) {
+        const yr = new Date().getFullYear();
+        deadlines = s.annualTaxes.map((t, idx) => ({
+          id: t.id || `${p}_dl_mig_${idx}`,
+          date: `${yr}-06-30`,
+          name: t.name,
+          amount: Number(t.amount) || 0,
+          paid: false
+        }));
+      }
+
+      const expCats = Array.isArray(s.categories?.expense) && s.categories.expense.length
+        ? [...s.categories.expense]
+        : [...tpl.categories.expense];
+      if (p === 'attivita' && !expCats.includes('Prelievo Stipendio / Compenso')) {
+        expCats.splice(Math.max(0, expCats.length - 1), 0, 'Prelievo Stipendio / Compenso');
+      }
+
+      return {
+        openingBankBalance: opening,
+        bankBalance: Number(s.bankBalance) || opening,
+        unbilledAmount: p === 'attivita' ? (Number(s.unbilledAmount) || 0) : 0,
+        simpleAnnualTax: Number(s.simpleAnnualTax) || 0,
+        simpleAnnualInps: Number(s.simpleAnnualInps) || 0,
+        taxRegime: s.taxRegime || tpl.taxRegime,
+        coeffRedditivita: s.coeffRedditivita !== undefined ? (Number(s.coeffRedditivita) || 67) : tpl.coeffRedditivita,
+        impostaSostitutivaPct: s.impostaSostitutivaPct !== undefined ? (Number(s.impostaSostitutivaPct) || 0) : tpl.impostaSostitutivaPct,
+        inpsFixedAnnual: s.inpsFixedAnnual !== undefined ? (Number(s.inpsFixedAnnual) || 0) : tpl.inpsFixedAnnual,
+        inpsMinimaleAnnual: s.inpsMinimaleAnnual !== undefined ? (Number(s.inpsMinimaleAnnual) || 0) : tpl.inpsMinimaleAnnual,
+        inpsVariablePct: s.inpsVariablePct !== undefined ? (Number(s.inpsVariablePct) || 0) : tpl.inpsVariablePct,
+        ordinarioTaxPct: s.ordinarioTaxPct !== undefined ? (Number(s.ordinarioTaxPct) || 0) : tpl.ordinarioTaxPct,
+        contingencyPct: s.contingencyPct !== undefined ? (Number(s.contingencyPct) || 0) : tpl.contingencyPct,
+        contingencyFixed: s.contingencyFixed !== undefined ? (Number(s.contingencyFixed) || 0) : 0,
+        projectedMonthlyIncome: Number(s.projectedMonthlyIncome) || 0,
+        plannedMonthlySalary: Number(s.plannedMonthlySalary) || 0,
+        annualFixed: Array.isArray(s.annualFixed) ? s.annualFixed : [],
+        annualTaxes: Array.isArray(s.annualTaxes) ? s.annualTaxes : [],
+        deadlines,
+        transactions: Array.isArray(s.transactions) ? s.transactions : [],
+        recurring: Array.isArray(s.recurring) ? s.recurring : [],
+        categories: {
+          expense: expCats,
+          income: Array.isArray(s.categories?.income) && s.categories.income.length ? s.categories.income : tpl.categories.income
+        }
+      };
+    }
+
+    function ensureNormalizedData(raw) {
+      if (raw && Array.isArray(raw.enabledProfiles) && raw.profiles) {
+        const enabled = raw.enabledProfiles.filter(p => p === 'casa' || p === 'attivita');
+        const safeEnabled = enabled.length ? enabled : ['casa'];
+        const profiles = {};
+        safeEnabled.forEach(p => {
+          profiles[p] = normalizeSingleProfile(p, raw.profiles[p]);
+        });
+        return { enabledProfiles: safeEnabled, profiles };
+      }
+
+      if (raw && (raw.casa || raw.attivita)) {
+        const enabled = [];
+        const profiles = {};
+        ['casa', 'attivita'].forEach(p => {
+          if (raw[p]) {
+            const hasContent = (raw[p].bankBalance || 0) !== 0 || (raw[p].transactions?.length || 0) > 0 || (raw[p].recurring?.length || 0) > 0;
+            if (hasContent || p === 'casa') {
+              enabled.push(p);
+              profiles[p] = normalizeSingleProfile(p, raw[p]);
+            }
+          }
+        });
+        const finalEnabled = enabled.length ? enabled : ['casa'];
+        if (!profiles[finalEnabled[0]]) profiles[finalEnabled[0]] = createProfileTemplate(finalEnabled[0]);
+        return { enabledProfiles: finalEnabled, profiles };
+      }
+
+      return createInitialAccountData('casa');
+    }
+
+    function getActiveProfileData() {
+      if (!appData.enabledProfiles.includes(activeProfile)) {
+        activeProfile = appData.enabledProfiles[0];
+      }
+      if (!appData.profiles[activeProfile]) {
+        appData.profiles[activeProfile] = createProfileTemplate(activeProfile);
+      }
+      return appData.profiles[activeProfile];
+    }
+
+    function isSalaryTransferTx(tx) {
+      return Boolean(tx?.isSalaryTransfer) || /prelievo stipendio|giroconto stipendio/i.test(String(tx?.category || '') + ' ' + String(tx?.desc || ''));
+    }
+
+    function computeLiveBalances(profData, profKey = activeProfile) {
+      const txs = profData.transactions || [];
+      const allIncome = txs
+        .filter(t => t.type === 'income')
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+      const allExpense = txs
+        .filter(t => t.type === 'expense')
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      const operatingExpense = txs
+        .filter(t => t.type === 'expense' && !isSalaryTransferTx(t))
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      const currentYear = String(new Date().getFullYear());
+      const salaryWithdrawnYear = txs
+        .filter(t => t.type === 'expense' && isSalaryTransferTx(t) && String(t.date || '').startsWith(currentYear))
+        .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+      const totalDiff = allIncome - allExpense;
+      const operatingDiff = allIncome - operatingExpense;
+      const openingBank = Number(profData.openingBankBalance) || 0;
+      const unbilled = profKey === 'attivita' ? txs.filter(t => t.type === 'income' && t.invoiceStatus === 'unbilled').reduce((sum, t) => sum + (Number(t.amount) || 0), 0) : 0;
+      const currentBank = openingBank + totalDiff - unbilled;
+      const realAvailable = currentBank + unbilled;
+
+      profData.bankBalance = currentBank;
+
+      const currentYM = document.getElementById('salary-month-picker')?.value || localMonthInputValue();
+      const cumModel = computeCumulativeYearModel(profData, currentYM.slice(0, 4));
+      const selectedMetrics = cumModel.byMonth[currentYM] || cumModel.months[cumModel.months.length - 1];
+      const lockedReserve = Math.max(0, selectedMetrics ? selectedMetrics.netLockedReserve : 0);
+      const freeLiquidity = realAvailable - lockedReserve;
+
+      return {
+        openingBank,
+        currentBank,
+        allIncome,
+        allExpense,
+        operatingExpense,
+        salaryWithdrawnYear,
+        totalDiff,
+        operatingDiff,
+        unbilled,
+        realAvailable,
+        lockedReserve,
+        freeLiquidity
+      };
+    }
+
+    /* MOTORE FISCALE & SALVADANAIO CUMULATIVO CON TRASCINAMENTO */
+    function computeSingleMonthTaxAndInps(profData, monthIncome, monthOperatingNet) {
+      const regime = profData.taxRegime || 'forfettario';
+      if (regime === 'forfettario') {
+        const coeff = Math.max(0, Number(profData.coeffRedditivita) || 0) / 100;
+        const impostaPct = Math.max(0, Number(profData.impostaSostitutivaPct) || 0) / 100;
+        const inpsFixedMonth = Math.max(0, Number(profData.inpsFixedAnnual) || 0) / 12;
+        const inpsMinMonth = Math.max(0, Number(profData.inpsMinimaleAnnual) || 0) / 12;
+        const inpsVarPct = Math.max(0, Number(profData.inpsVariablePct) || 0) / 100;
+
+        const taxableBase = monthIncome * coeff;
+        const inpsExcess = Math.max(0, taxableBase - inpsMinMonth) * inpsVarPct;
+        const totalInpsMonth = inpsFixedMonth + inpsExcess;
+        const netTaxableForImposta = Math.max(0, taxableBase - totalInpsMonth);
+        const impostaMonth = netTaxableForImposta * impostaPct;
+
+        return {
+          taxableBase,
+          inpsMonth: totalInpsMonth,
+          impostaMonth,
+          totalTaxInps: totalInpsMonth + impostaMonth
+        };
+      } else {
+        const ordPct = Math.max(0, Number(profData.ordinarioTaxPct) || 0) / 100;
+        const inpsMinMonth = Math.max(0, Number(profData.inpsMinimaleAnnual) || 0) / 12;
+        const taxOnProfit = Math.max(0, monthOperatingNet) * ordPct;
+        return {
+          taxableBase: Math.max(0, monthOperatingNet),
+          inpsMonth: inpsMinMonth,
+          impostaMonth: taxOnProfit,
+          totalTaxInps: inpsMinMonth + taxOnProfit
+        };
+      }
+    }
+
+    function computeCumulativeYearModel(profData, yearStr) {
+      const annualFixedTotal = (profData.annualFixed || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const monthlyFixedQuota = annualFixedTotal / 12;
+      const pctCont = Math.max(0, Number(profData.contingencyPct) || 0) / 100;
+      const fixedCont = Math.max(0, Number(profData.contingencyFixed) || 0);
+
+      const txs = profData.transactions || [];
+      const deadlines = profData.deadlines || [];
+
+      let priorCarryOverDeficit = 0;
+      let cumulativeTaxInpsAccrued = 0;
+      let cumulativeFixedAccrued = 0;
+      let cumulativeTaxPaid = 0;
+
+      const months = [];
+      const byMonth = {};
+
+      for (let mo = 1; mo <= 12; mo++) {
+        const ym = `${yearStr}-${String(mo).padStart(2, '0')}`;
+        const monthTxs = txs.filter(t => String(t.date || '').startsWith(ym));
+
+        const monthIncome = monthTxs
+          .filter(t => t.type === 'income')
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+        const monthOperatingExpense = monthTxs
+          .filter(t => t.type === 'expense' && !isSalaryTransferTx(t))
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+        const salaryWithdrawnMonth = monthTxs
+          .filter(t => t.type === 'expense' && isSalaryTransferTx(t))
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+        const taxPaidInMonth = monthTxs
+          .filter(t => t.type === 'expense' && /tasse|f24|inps|commercialista/i.test(String(t.category || '')))
+          .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+
+        const monthOperatingNet = monthIncome - monthOperatingExpense;
+        const taxCalc = computeSingleMonthTaxAndInps(profData, monthIncome, monthOperatingNet);
+        const contingencyAmount = (monthIncome * pctCont) + fixedCont;
+
+        const monthRequiredReserve = monthlyFixedQuota + taxCalc.totalTaxInps + contingencyAmount;
+
+        // Scadenze reali non ancora pagate in questo mese
+        const unpaidDeadlinesMonth = deadlines
+          .filter(d => !d.paid && String(d.date || '').startsWith(ym))
+          .reduce((s, d) => s + (Number(d.amount) || 0), 0);
+
+        cumulativeTaxInpsAccrued += taxCalc.totalTaxInps;
+        cumulativeFixedAccrued += monthlyFixedQuota;
+        cumulativeTaxPaid += taxPaidInMonth;
+
+        // Salvadanaio vincolato netto maturato fino a questo mese
+        const netLockedReserve = Math.max(
+          unpaidDeadlinesMonth,
+          (cumulativeTaxInpsAccrued - cumulativeTaxPaid) + cumulativeFixedAccrued + contingencyAmount
+        );
+
+        const carryOverEntering = priorCarryOverDeficit;
+        const availableAfterReserve = monthOperatingNet - monthRequiredReserve - carryOverEntering;
+        const rawRemainingSalary = availableAfterReserve - salaryWithdrawnMonth;
+        const safeSalaryAvailableNow = Math.max(0, rawRemainingSalary);
+
+        // Se il mese + prelievi non coprono gli accantonamenti + deficit pregresso, il deficit si trascina al mese dopo
+        const newShortfall = Math.max(0, -rawRemainingSalary);
+        // Solo nei mesi con movimenti o fino al mese corrente trasciniamo il deficit reale
+        const currentYMNow = localMonthInputValue();
+        if (ym <= currentYMNow || monthIncome > 0 || monthOperatingExpense > 0 || salaryWithdrawnMonth > 0) {
+          priorCarryOverDeficit = newShortfall;
+        }
+
+        const item = {
+          ym,
+          monthIncome,
+          monthOperatingExpense,
+          monthOperatingNet,
+          monthlyFixedQuota,
+          inpsMonth: taxCalc.inpsMonth,
+          impostaMonth: taxCalc.impostaMonth,
+          taxInpsMonth: taxCalc.totalTaxInps,
+          contingencyAmount,
+          monthRequiredReserve,
+          carryOverEntering,
+          salaryWithdrawnMonth,
+          safeSalaryAvailableNow,
+          unpaidDeadlinesMonth,
+          cumulativeTaxInpsAccrued,
+          cumulativeTaxPaid,
+          netLockedReserve
+        };
+
+        months.push(item);
+        byMonth[ym] = item;
+      }
+
+      return {
+        annualFixedTotal,
+        monthlyFixedQuota,
+        months,
+        byMonth
+      };
+    }
+
+    /* PROIEZIONE DI CASSA A 12 MESI */
+    function compute12MonthCashProjection(profData) {
+      const bal = computeLiveBalances(profData);
+      const txs = profData.transactions || [];
+
+      // Calcola media incassi ultimi 3 mesi attivi
+      const monthlyIncMap = {};
+      txs.filter(t => t.type === 'income').forEach(t => {
+        const m = String(t.date || '').slice(0, 7);
+        if (m) monthlyIncMap[m] = (monthlyIncMap[m] || 0) + (Number(t.amount) || 0);
+      });
+      const activeIncMonths = Object.keys(monthlyIncMap).sort().slice(-3);
+      const historicalAvgIncome = activeIncMonths.length
+        ? activeIncMonths.reduce((s, m) => s + monthlyIncMap[m], 0) / activeIncMonths.length
+        : 0;
+
+      const userEstIncome = Number(profData.projectedMonthlyIncome) || 0;
+      const estimatedMonthlyIncome = userEstIncome > 0 ? userEstIncome : historicalAvgIncome;
+
+      const recurringMonthlyExpense = (profData.recurring || [])
+        .filter(r => r.type === 'expense')
+        .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+      const recurringMonthlyIncome = (profData.recurring || [])
+        .filter(r => r.type === 'income')
+        .reduce((s, r) => s + (Number(r.amount) || 0), 0);
+
+      const effectiveMonthlyIncome = Math.max(estimatedMonthlyIncome, recurringMonthlyIncome);
+
+      const annualFixedTotal = (profData.annualFixed || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const monthlyFixedQuota = annualFixedTotal / 12;
+
+      const estOperatingNet = effectiveMonthlyIncome - recurringMonthlyExpense;
+      const taxCalc = computeSingleMonthTaxAndInps(profData, effectiveMonthlyIncome, estOperatingNet);
+
+      const plannedSalary = Math.max(0, Number(profData.plannedMonthlySalary) || 0);
+      const deadlines = profData.deadlines || [];
+
+      let runningBank = bal.currentBank;
+      let runningTaxReserve = Math.max(0, bal.lockedReserve);
+      const rows = [];
+      const now = new Date();
+
+      for (let i = 1; i <= 12; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+
+        const deadlinesDueThisMonth = deadlines
+          .filter(dl => !dl.paid && String(dl.date || '').startsWith(ym))
+          .reduce((s, dl) => s + (Number(dl.amount) || 0), 0);
+
+        // Se ci sono scadenze F24/INPS specifiche in quel mese, usiamo l'uscita reale della scadenza + quota fisse
+        const cashOutflows = recurringMonthlyExpense + monthlyFixedQuota + deadlinesDueThisMonth + plannedSalary;
+        runningBank = runningBank + effectiveMonthlyIncome - cashOutflows;
+        runningTaxReserve = Math.max(0, runningTaxReserve + taxCalc.totalTaxInps - deadlinesDueThisMonth);
+
+        const projectedFreeLiquidity = runningBank - runningTaxReserve;
+
+        rows.push({
+          ym,
+          inflow: effectiveMonthlyIncome,
+          recurringOut: recurringMonthlyExpense + monthlyFixedQuota,
+          deadlinesOut: deadlinesDueThisMonth,
+          salaryOut: plannedSalary,
+          endBank: runningBank,
+          taxReserve: runningTaxReserve,
+          freeLiquidity: projectedFreeLiquidity
+        });
+      }
+
+      return {
+        historicalAvgIncome,
+        effectiveMonthlyIncome,
+        rows
+      };
+    }
+
+    /* AUTENTICAZIONE */
+    window.selectInitialProfile = (kind) => {
+      selectedInitialProfile = kind;
+      document.getElementById('choice-attivita').classList.toggle('selected', kind === 'attivita');
+      document.getElementById('choice-casa').classList.toggle('selected', kind === 'casa');
+    };
+
+    window.switchAuthMode = (mode) => {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('name-group').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('initial-profile-group').style.display = mode === 'register' ? 'block' : 'none';
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'Accedi ad Aurea' : 'Crea Account Gratuito';
+      document.getElementById('auth-error').style.display = 'none';
+    };
+
+    window.handleAuthSubmit = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      const errBox = document.getElementById('auth-error');
+      errBox.style.display = 'none';
+
+      try {
+        if (authMode === 'register') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) await updateProfile(cred.user, { displayName: name });
+          appData = createInitialAccountData(selectedInitialProfile);
+          activeProfile = selectedInitialProfile;
+          await setDoc(doc(db, 'users', cred.user.uid), { data: appData, email });
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        errBox.style.display = 'block';
+        if (err.code === 'auth/email-already-in-use') errBox.textContent = 'Questa email è già registrata. Passa ad "Accedi".';
+        else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') errBox.textContent = 'Email o password non corretti.';
+        else if (err.code === 'auth/unauthorized-domain') errBox.textContent = 'Dominio non autorizzato su Firebase. Aggiungi questo indirizzo in Authentication > Settings > Domini autorizzati.';
+        else errBox.textContent = 'Errore di accesso: ' + err.message;
+      }
+    };
+
+    window.logoutUser = async () => {
+      await signOut(auth);
+    };
+
+    let saveQueue = Promise.resolve();
+    let lastSaveError = null;
+
+    function showSaveError(message) {
+      const banner = document.getElementById('save-error-banner');
+      const label = document.getElementById('save-error-message');
+      if (label) label.textContent = message || 'Salvataggio non riuscito. I dati restano in memoria: premi Riprova.';
+      if (banner) banner.style.display = 'block';
+    }
+
+    function hideSaveError() {
+      const banner = document.getElementById('save-error-banner');
+      if (banner) banner.style.display = 'none';
+      lastSaveError = null;
+    }
+
+    async function saveUserData() {
+      if (!currentUser) return false;
+      const uid = currentUser.uid;
+      // Snapshot immutabile: una modifica successiva non altera una scrittura già accodata.
+      const snapshot = JSON.parse(JSON.stringify(appData));
+      const payload = {
+        data: snapshot,
+        email: currentUser.email,
+        updatedAt: new Date().toISOString()
+      };
+
+      const write = saveQueue.catch(() => {}).then(() =>
+        setDoc(doc(db, 'users', uid), payload)
+      );
+      saveQueue = write;
+
+      try {
+        await write;
+        hideSaveError();
+        return true;
+      } catch (err) {
+        lastSaveError = err;
+        showSaveError('Salvataggio non riuscito. Controlla la connessione e premi Riprova. ' + (err?.message || ''));
+        return false;
+      }
+    }
+
+    window.retryAureaSave = async () => {
+      if (!currentUser) {
+        showSaveError('Sessione scaduta. Accedi nuovamente per salvare i dati.');
+        return;
+      }
+      // Il retry salva lo stato più recente, non una vecchia copia.
+      await saveUserData();
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app-shell').style.display = 'block';
+        document.getElementById('current-user-email').textContent = user.email;
+
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists() && snap.data().data) {
+          appData = ensureNormalizedData(snap.data().data);
+        } else {
+          appData = createInitialAccountData('casa');
+          await saveUserData();
+        }
+        activeProfile = appData.enabledProfiles[0];
+        const today = localDateInputValue();
+        document.getElementById('tx-date').value = today;
+        document.getElementById('salary-month-picker').value = today.slice(0, 7);
+        document.getElementById('deadline-date').value = today;
+        renderAll();
+      } else {
+        currentUser = null;
+        document.getElementById('auth-screen').style.display = 'flex';
+        document.getElementById('app-shell').style.display = 'none';
+      }
+    });
+
+    function formatEUR(num) {
+      return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(Number(num) || 0);
+    }
+
+    function profileTitle(prof) {
+      return prof === 'attivita' ? 'Attività' : 'Casa & Personale';
+    }
+
+    window.switchProfile = (prof) => {
+      if (!appData.enabledProfiles.includes(prof)) return;
+      activeProfile = prof;
+      if (prof === 'casa' && document.getElementById('view-stipendio').classList.contains('active')) {
+        document.getElementById('view-stipendio').classList.remove('active');
+        document.getElementById('view-panoramica').classList.add('active');
+      }
+      renderAll();
+      if (document.getElementById('view-report').classList.contains('active')) renderReports();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      if (document.getElementById('view-consulente').classList.contains('active')) generateAIAdvice();
+    };
+
+    window.addSecondProfile = async () => {
+      const missing = ['casa', 'attivita'].find(p => !appData.enabledProfiles.includes(p));
+      if (!missing) return;
+      appData.enabledProfiles.push(missing);
+      appData.profiles[missing] = createProfileTemplate(missing);
+      activeProfile = missing;
+      renderAll();
+      await saveUserData();
+    };
+
+    window.showView = (viewId, btn) => {
+      if (viewId === 'stipendio' && activeProfile !== 'attivita') return;
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      if (btn) btn.classList.add('active');
+      if (viewId === 'report') renderReports();
+      if (viewId === 'stipendio') renderSalaryPlanner();
+      if (viewId === 'consulente') generateAIAdvice();
+    };
+
+    /* MODALI CONTO E CASSA */
+    window.openBankModal = () => {
+      const profData = getActiveProfileData();
+      const bal = computeLiveBalances(profData);
+      const mode = document.getElementById('bank-update-mode').value;
+      document.getElementById('bank-balance-input').value = (mode === 'opening' ? bal.openingBank : bal.currentBank).toFixed(2);
+      document.getElementById('bank-modal').classList.add('open');
+    };
+
+    document.getElementById('bank-update-mode').addEventListener('change', () => {
+      const profData = getActiveProfileData();
+      const bal = computeLiveBalances(profData);
+      const mode = document.getElementById('bank-update-mode').value;
+      document.getElementById('bank-balance-input').value = (mode === 'opening' ? bal.openingBank : bal.currentBank).toFixed(2);
+    });
+
+    window.closeBankModal = () => {
+      document.getElementById('bank-modal').classList.remove('open');
+    };
+
+    window.saveBankBalance = async () => {
+      const val = parseFloat(document.getElementById('bank-balance-input').value) || 0;
+      const mode = document.getElementById('bank-update-mode').value;
+      const profData = getActiveProfileData();
+      const bal = computeLiveBalances(profData);
+
+      if (mode === 'opening') {
+        profData.openingBankBalance = val;
+      } else {
+        profData.openingBankBalance = val - bal.totalDiff;
+      }
+
+      closeBankModal();
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.openUnbilledModal = () => {
+      if (activeProfile !== 'attivita') return;
+      const profData = getActiveProfileData();
+      document.getElementById('unbilled-input').value = profData.unbilledAmount || 0;
+      document.getElementById('unbilled-modal').classList.add('open');
+    };
+
+    window.closeUnbilledModal = () => {
+      document.getElementById('unbilled-modal').classList.remove('open');
+    };
+
+    window.saveUnbilledAmount = async () => {
+      if (activeProfile !== 'attivita') return;
+      const val = parseFloat(document.getElementById('unbilled-input').value) || 0;
+      const profData = getActiveProfileData();
+      profData.unbilledAmount = val;
+      closeUnbilledModal();
+      renderAll();
+      await saveUserData();
+    };
+
+    /* GIROCONTO STIPENDIO COLLEGATO (ATTIVITÀ -> CASA & PERSONALE) */
+    window.openSalaryTransferModal = (prefillSafe = false) => {
+      if (activeProfile !== 'attivita') return;
+      const profData = getActiveProfileData();
+      const ym = document.getElementById('salary-month-picker')?.value || localMonthInputValue();
+      const model = computeCumulativeYearModel(profData, ym.slice(0, 4));
+      const m = model.byMonth[ym];
+      const safeVal = m ? m.safeSalaryAvailableNow : 0;
+
+      const today = localDateInputValue();
+      document.getElementById('salary-transfer-date').value = today;
+      document.getElementById('salary-transfer-amount').value = prefillSafe && safeVal > 0 ? safeVal.toFixed(2) : (safeVal > 0 ? safeVal.toFixed(2) : '');
+      document.getElementById('salary-transfer-desc').value = `Giroconto Stipendio (${ym})`;
+      document.getElementById('salary-transfer-hint').innerHTML = `
+        <strong>Stipendio prelevabile in sicurezza per ${escapeHtml(ym)}: ${formatEUR(safeVal)}</strong><br/>
+        Già prelevato in questo mese: <strong>${formatEUR(m ? m.salaryWithdrawnMonth : 0)}</strong>.
+      `;
+      document.getElementById('salary-transfer-modal').classList.add('open');
+    };
+
+    window.closeSalaryTransferModal = () => {
+      document.getElementById('salary-transfer-modal').classList.remove('open');
+    };
+
+    window.confirmSalaryTransfer = async () => {
+      const amount = parseFloat(document.getElementById('salary-transfer-amount').value) || 0;
+      const date = document.getElementById('salary-transfer-date').value || localDateInputValue();
+      const desc = document.getElementById('salary-transfer-desc').value.trim() || 'Giroconto Stipendio';
+      if (amount <= 0) return;
+
+      // Assicura che entrambi i profili esistano
+      if (!appData.enabledProfiles.includes('attivita')) {
+        appData.enabledProfiles.push('attivita');
+        appData.profiles.attivita = createProfileTemplate('attivita');
+      }
+      if (!appData.enabledProfiles.includes('casa')) {
+        appData.enabledProfiles.push('casa');
+        appData.profiles.casa = createProfileTemplate('casa');
+      }
+
+      const groupId = `sal_tr_${Date.now()}`;
+      const attProf = appData.profiles.attivita;
+      const casaProf = appData.profiles.casa;
+
+      const attCat = attProf.categories.expense.includes('Prelievo Stipendio / Compenso')
+        ? 'Prelievo Stipendio / Compenso'
+        : attProf.categories.expense[0];
+
+      const casaCat = casaProf.categories.income.includes('Stipendio / Compenso')
+        ? 'Stipendio / Compenso'
+        : casaProf.categories.income[0];
+
+      attProf.transactions.unshift({
+        id: `attivita_${Date.now()}_out`,
+        type: 'expense',
+        amount,
+        date,
+        category: attCat,
+        desc: `${desc} → Casa & Personale`,
+        isSalaryTransfer: true,
+        transferGroupId: groupId
+      });
+
+      casaProf.transactions.unshift({
+        id: `casa_${Date.now()}_in`,
+        type: 'income',
+        amount,
+        date,
+        category: casaCat,
+        desc: `${desc} (da Attività)`,
+        isSalaryTransfer: true,
+        transferGroupId: groupId
+      });
+
+      closeSalaryTransferModal();
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    /* MOVIMENTI E CATEGORIE */
+    window.populateCategorySelects = () => {
+      const profData = getActiveProfileData();
+      const type = document.getElementById('tx-type').value;
+      const cats = profData.categories[type] || [];
+      document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    };
+
+    window.populateRecCategories = () => {
+      const profData = getActiveProfileData();
+      const type = document.getElementById('rec-type').value;
+      const cats = profData.categories[type] || [];
+      document.getElementById('rec-category').innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    };
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function computeTxFingerprint(date, amount, desc, type) {
+      const cleanDesc = String(desc || '')
+        .toLowerCase()
+        .replace(/\(ricorrente\)/g, '')
+        .replace(/[^a-z0-9àèéìòù]/g, '')
+        .slice(0, 48);
+      return `${String(date || '').trim()}|${type}|${(Number(amount) || 0).toFixed(2)}|${cleanDesc}`;
+    }
+
+    document.getElementById('tx-type')?.addEventListener('change', () => {
+      const wrap = document.getElementById('tx-invoice-wrap');
+      if (wrap) wrap.style.display = activeProfile === 'attivita' && document.getElementById('tx-type').value === 'income' ? '' : 'none';
+    });
+
+    window.addTransaction = async (e) => {
+      e.preventDefault();
+      const profData = getActiveProfileData();
+      const type = document.getElementById('tx-type').value;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value;
+      const category = document.getElementById('tx-category').value;
+      const desc = document.getElementById('tx-desc').value.trim();
+
+      if (!Number.isFinite(amount) || amount <= 0) {
+        alert('Inserisci un importo valido e maggiore di zero.');
+        document.getElementById('tx-amount').focus();
+        return;
+      }
+      if (!date) {
+        alert('Seleziona la data del movimento.');
+        document.getElementById('tx-date').focus();
+        return;
+      }
+      if (!category) {
+        alert('Seleziona una categoria per il movimento.');
+        document.getElementById('tx-category').focus();
+        return;
+      }
+      if (!desc) {
+        alert('Inserisci una descrizione del movimento.');
+        document.getElementById('tx-desc').focus();
+        return;
+      }
+
+      const tx = {
+        id: `${activeProfile}_${Date.now()}`,
+        type,
+        amount,
+        date,
+        category,
+        desc,
+        invoiceStatus: type === 'income' && activeProfile === 'attivita' ? (document.getElementById('tx-invoice-status')?.value || 'invoiced') : null,
+        isSalaryTransfer: category === 'Prelievo Stipendio / Compenso',
+        fingerprint: computeTxFingerprint(date, amount, desc, type)
+      };
+      profData.transactions.unshift(tx);
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-desc').value = '';
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.deleteTransaction = async (id) => {
+      const profData = getActiveProfileData();
+      const target = profData.transactions.find(t => t.id === id);
+      if (target && target.transferGroupId) {
+        const confirmBoth = confirm('Questo movimento è un giroconto stipendio collegato tra Attività e Casa & Personale. Vuoi eliminare entrambi i movimenti collegati?');
+        if (!confirmBoth) return;
+        ['attivita', 'casa'].forEach(p => {
+          if (appData.profiles[p]) {
+            appData.profiles[p].transactions = (appData.profiles[p].transactions || []).filter(t => t.transferGroupId !== target.transferGroupId);
+          }
+        });
+      } else {
+        profData.transactions = profData.transactions.filter(t => t.id !== id);
+      }
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.updateTxInvoiceStatus = async (id, status) => {
+      if (activeProfile !== 'attivita' || !['invoiced', 'unbilled'].includes(status)) return;
+      const tx = getActiveProfileData().transactions.find(t => t.id === id);
+      if (!tx || tx.type !== 'income') return;
+      tx.invoiceStatus = status;
+      renderAll();
+      await saveUserData();
+    };
+
+    window.updateTxCategory = async (id, newCat) => {
+      const profData = getActiveProfileData();
+      const tx = profData.transactions.find(t => t.id === id);
+      if (tx) {
+        tx.category = newCat;
+        if (newCat === 'Prelievo Stipendio / Compenso') tx.isSalaryTransfer = true;
+        renderAll();
+        if (document.getElementById('view-report').classList.contains('active')) renderReports();
+        if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+        await saveUserData();
+      }
+    };
+
+    window.addCustomCategory = async (e) => {
+      e.preventDefault();
+      const profData = getActiveProfileData();
+      const type = document.getElementById('new-cat-type').value;
+      const name = document.getElementById('new-cat-name').value.trim();
+      if (name && !profData.categories[type].includes(name)) {
+        profData.categories[type].push(name);
+        document.getElementById('new-cat-name').value = '';
+        renderAll();
+        if (document.getElementById('view-report').classList.contains('active')) renderReports();
+        await saveUserData();
+      }
+    };
+
+    window.openRenameCatModal = (type, oldName) => {
+      renamingCatInfo = { type, oldName };
+      document.getElementById('rename-cat-input').value = oldName;
+      document.getElementById('rename-cat-modal').classList.add('open');
+    };
+
+    window.closeRenameCatModal = () => {
+      renamingCatInfo = null;
+      document.getElementById('rename-cat-modal').classList.remove('open');
+    };
+
+    window.confirmRenameCategory = async () => {
+      if (!renamingCatInfo) return;
+      const newName = document.getElementById('rename-cat-input').value.trim();
+      const { type, oldName } = renamingCatInfo;
+      const profData = getActiveProfileData();
+      if (!newName || newName === oldName) {
+        closeRenameCatModal();
+        return;
+      }
+      if (!profData.categories[type].includes(newName)) {
+        profData.categories[type] = profData.categories[type].map(c => (c === oldName ? newName : c));
+      } else {
+        profData.categories[type] = profData.categories[type].filter(c => c !== oldName);
+      }
+      profData.transactions.forEach(t => {
+        if (t.type === type && t.category === oldName) t.category = newName;
+      });
+      profData.recurring.forEach(r => {
+        if (r.type === type && r.category === oldName) r.category = newName;
+      });
+      closeRenameCatModal();
+      renderAll();
+      if (document.getElementById('view-report').classList.contains('active')) renderReports();
+      await saveUserData();
+    };
+
+    window.deleteCategory = async (type, catName) => {
+      const profData = getActiveProfileData();
+      if (profData.categories[type].length <= 1) return;
+      profData.categories[type] = profData.categories[type].filter(c => c !== catName);
+      const fallback = profData.categories[type][0];
+      profData.transactions.forEach(t => {
+        if (t.type === type && t.category === catName) t.category = fallback;
+      });
+      profData.recurring.forEach(r => {
+        if (r.type === type && r.category === catName) r.category = fallback;
+      });
+      renderAll();
+      if (document.getElementById('view-report').classList.contains('active')) renderReports();
+      await saveUserData();
+    };
+
+    /* SPESE RICORRENTI CON PROTEZIONE ANTI-DUPLICATO MENSILE */
+    function isRecurringAppliedInMonth(profData, rec, ym) {
+      return (profData.transactions || []).some(t => {
+        if (t.recurringId === rec.id && t.recurringMonth === ym) return true;
+        if (String(t.date || '').startsWith(ym) && t.type === rec.type && Math.abs((Number(t.amount) || 0) - (Number(rec.amount) || 0)) < 0.01) {
+          const d = String(t.desc || '').toLowerCase();
+          if (d.includes(String(rec.desc || '').toLowerCase()) && d.includes('ricorrente')) return true;
+        }
+        return false;
+      });
+    }
+
+    window.addRecurring = async (e) => {
+      e.preventDefault();
+      const profData = getActiveProfileData();
+      const rec = {
+        id: `${activeProfile}_rec_${Date.now()}`,
+        type: document.getElementById('rec-type').value,
+        amount: parseFloat(document.getElementById('rec-amount').value),
+        day: parseInt(document.getElementById('rec-day').value, 10),
+        category: document.getElementById('rec-category').value,
+        desc: document.getElementById('rec-desc').value.trim()
+      };
+      profData.recurring.push(rec);
+      document.getElementById('rec-amount').value = '';
+      document.getElementById('rec-desc').value = '';
+      renderAll();
+      await saveUserData();
+    };
+
+    window.deleteRecurring = async (id) => {
+      const profData = getActiveProfileData();
+      profData.recurring = profData.recurring.filter(r => r.id !== id);
+      renderAll();
+      await saveUserData();
+    };
+
+    window.applySingleRecurringThisMonth = async (recId) => {
+      const profData = getActiveProfileData();
+      const r = profData.recurring.find(x => x.id === recId);
+      if (!r) return;
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (isRecurringAppliedInMonth(profData, r, ym)) return;
+
+      const dayStr = String(Math.min(r.day, 28)).padStart(2, '0');
+      const date = `${ym}-${dayStr}`;
+      const desc = `${r.desc} (Ricorrente)`;
+      profData.transactions.unshift({
+        id: `${activeProfile}_${Date.now()}`,
+        type: r.type,
+        amount: r.amount,
+        date,
+        category: r.category,
+        desc,
+        recurringId: r.id,
+        recurringMonth: ym,
+        fingerprint: computeTxFingerprint(date, r.amount, desc, r.type)
+      });
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.applyAllRecurringThisMonth = async () => {
+      const profData = getActiveProfileData();
+      const recs = profData.recurring;
+      if (!recs.length) return;
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      let added = 0;
+
+      recs.forEach((r, idx) => {
+        if (isRecurringAppliedInMonth(profData, r, ym)) return;
+        const dayStr = String(Math.min(r.day, 28)).padStart(2, '0');
+        const date = `${ym}-${dayStr}`;
+        const desc = `${r.desc} (Ricorrente)`;
+        profData.transactions.unshift({
+          id: `${activeProfile}_${Date.now()}_${idx}`,
+          type: r.type,
+          amount: r.amount,
+          date,
+          category: r.category,
+          desc,
+          recurringId: r.id,
+          recurringMonth: ym,
+          fingerprint: computeTxFingerprint(date, r.amount, desc, r.type)
+        });
+        added++;
+      });
+
+      if (added > 0) {
+        renderAll();
+        if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+        await saveUserData();
+      }
+    };
+
+    /* PIANIFICAZIONE FISCALE, SPESE FISSE, SCADENZE E PROIEZIONE */
+    window.saveFiscalSettings = async () => {
+      const profData = getActiveProfileData();
+      profData.taxRegime = document.getElementById('fiscal-regime-select').value;
+      profData.coeffRedditivita = Math.max(1, Math.min(100, parseFloat(document.getElementById('coeff-redditivita-input').value) || 67));
+      profData.impostaSostitutivaPct = Math.max(0, parseFloat(document.getElementById('imposta-pct-input').value) || 0);
+      profData.inpsFixedAnnual = Math.max(0, parseFloat(document.getElementById('inps-fixed-input').value) || 0);
+      profData.inpsVariablePct = Math.max(0, parseFloat(document.getElementById('inps-var-pct-input').value) || 0);
+      profData.ordinarioTaxPct = Math.max(0, parseFloat(document.getElementById('ordinario-tax-pct-input').value) || 0);
+
+      const minVal = profData.taxRegime === 'forfettario'
+        ? document.getElementById('inps-minimale-input').value
+        : document.getElementById('inps-minimale-ordinario-input').value;
+      profData.inpsMinimaleAnnual = Math.max(0, parseFloat(minVal) || 0);
+
+      profData.contingencyPct = Math.max(0, parseFloat(document.getElementById('contingency-pct-input').value) || 0);
+      profData.contingencyFixed = Math.max(0, parseFloat(document.getElementById('contingency-fixed-input').value) || 0);
+
+      renderAll();
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.saveProjectionSettings = async () => {
+      const profData = getActiveProfileData();
+      profData.projectedMonthlyIncome = Math.max(0, parseFloat(document.getElementById('proj-monthly-income-input').value) || 0);
+      profData.plannedMonthlySalary = Math.max(0, parseFloat(document.getElementById('proj-planned-salary-input').value) || 0);
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.addAnnualFixedItem = async (e) => {
+      e.preventDefault();
+      const profData = getActiveProfileData();
+      const name = document.getElementById('annual-fixed-name').value.trim();
+      const amount = parseFloat(document.getElementById('annual-fixed-amount').value) || 0;
+      if (!name || amount <= 0) return;
+
+      profData.annualFixed.push({
+        id: `${activeProfile}_fix_${Date.now()}`,
+        name,
+        amount
+      });
+      document.getElementById('annual-fixed-name').value = '';
+      document.getElementById('annual-fixed-amount').value = '';
+      renderAll();
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.deleteAnnualFixedItem = async (id) => {
+      const profData = getActiveProfileData();
+      profData.annualFixed = (profData.annualFixed || []).filter(x => x.id !== id);
+      renderAll();
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.addFiscalDeadline = async (e) => {
+      e.preventDefault();
+      const profData = getActiveProfileData();
+      const date = document.getElementById('deadline-date').value;
+      const name = document.getElementById('deadline-name').value.trim();
+      const amount = parseFloat(document.getElementById('deadline-amount').value) || 0;
+      if (!date || !name || amount <= 0) return;
+
+      profData.deadlines.push({
+        id: `${activeProfile}_dl_${Date.now()}`,
+        date,
+        name,
+        amount,
+        paid: false
+      });
+      document.getElementById('deadline-name').value = '';
+      document.getElementById('deadline-amount').value = '';
+      renderAll();
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.toggleFiscalDeadlinePaid = async (id) => {
+      const profData = getActiveProfileData();
+      const dl = (profData.deadlines || []).find(x => x.id === id);
+      if (dl) {
+        dl.paid = !dl.paid;
+        renderAll();
+        renderSalaryPlanner();
+        await saveUserData();
+      }
+    };
+
+    window.deleteFiscalDeadline = async (id) => {
+      const profData = getActiveProfileData();
+      profData.deadlines = (profData.deadlines || []).filter(x => x.id !== id);
+      renderAll();
+      renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    window.renderSalaryPlanner = () => {
+      const profData = getActiveProfileData();
+      const picker = document.getElementById('salary-month-picker');
+      if (!picker.value) {
+        picker.value = localMonthInputValue();
+      }
+      const ym = picker.value;
+      const year = ym.slice(0, 4);
+
+      const regime = profData.taxRegime || 'forfettario';
+      document.getElementById('fiscal-regime-select').value = regime;
+      document.getElementById('forfettario-settings-grid').style.display = regime === 'forfettario' ? 'grid' : 'none';
+      document.getElementById('ordinario-settings-grid').style.display = regime === 'ordinario' ? 'grid' : 'none';
+      document.getElementById('inps-minimale-wrap').style.display = regime === 'forfettario' ? 'block' : 'none';
+
+      document.getElementById('coeff-redditivita-input').value = profData.coeffRedditivita ?? 67;
+      document.getElementById('imposta-pct-input').value = profData.impostaSostitutivaPct ?? 5;
+      document.getElementById('inps-fixed-input').value = profData.inpsFixedAnnual ?? 0;
+      document.getElementById('inps-var-pct-input').value = profData.inpsVariablePct ?? 0;
+      document.getElementById('ordinario-tax-pct-input').value = profData.ordinarioTaxPct ?? 0;
+      document.getElementById('inps-minimale-input').value = profData.inpsMinimaleAnnual ?? 0;
+      document.getElementById('inps-minimale-ordinario-input').value = profData.inpsMinimaleAnnual ?? 0;
+
+      document.getElementById('contingency-pct-input').value = profData.contingencyPct ?? 0;
+      document.getElementById('contingency-fixed-input').value = profData.contingencyFixed ?? 0;
+
+      const isAtt = activeProfile === 'attivita';
+      document.getElementById('btn-quick-transfer-salary').style.display = isAtt ? 'inline-flex' : 'none';
+      document.getElementById('btn-card-salary-transfer').style.display = isAtt ? 'inline-flex' : 'none';
+
+      const model = computeCumulativeYearModel(profData, year);
+      const m = model.byMonth[ym] || model.months[0];
+
+      document.getElementById('kpi-annual-fixed').textContent = formatEUR(model.annualFixedTotal);
+      document.getElementById('kpi-monthly-fixed').textContent = `Quota mensile: ${formatEUR(model.monthlyFixedQuota)}`;
+
+      document.getElementById('kpi-ytd-tax-inps').textContent = formatEUR(m.cumulativeTaxInpsAccrued);
+      document.getElementById('kpi-monthly-tax-inps').textContent = `Quota mese ${ym}: ${formatEUR(m.taxInpsMonth)}`;
+
+      document.getElementById('kpi-cumulative-locked').textContent = formatEUR(m.netLockedReserve);
+      document.getElementById('kpi-carryover-sub').textContent = `Trascinamento prec.: ${formatEUR(m.carryOverEntering)}`;
+
+      document.getElementById('kpi-safe-salary').textContent = formatEUR(m.safeSalaryAvailableNow);
+      document.getElementById('kpi-salary-month-label').textContent = `Già prelevato: ${formatEUR(m.salaryWithdrawnMonth)}`;
+
+      const breakdown = document.getElementById('salary-breakdown-box');
+      const regimeDesc = regime === 'forfettario'
+        ? `Forfettario (Coeff. ${profData.coeffRedditivita}%, Imposta ${profData.impostaSostitutivaPct}%, INPS fissi ${formatEUR(profData.inpsFixedAnnual)}/anno + ${profData.inpsVariablePct}% eccedenza)`
+        : `Ordinario / Stima (Aliquota ${profData.ordinarioTaxPct}% su utile + Minimale INPS ${formatEUR(profData.inpsMinimaleAnnual)}/anno)`;
+
+      breakdown.innerHTML = `
+        <strong>Analisi Cumulativa Mese ${escapeHtml(ym)} (${escapeHtml(profileTitle(activeProfile))})</strong> · <span style="font-size:12px;">${regimeDesc}</span><br/>
+        • Incassi mese: <strong>${formatEUR(m.monthIncome)}</strong> − Uscite operative: <strong>${formatEUR(m.monthOperatingExpense)}</strong> = Margine operativo: <strong>${formatEUR(m.monthOperatingNet)}</strong><br/>
+        • Accantonamento mese: Fisse <strong>${formatEUR(m.monthlyFixedQuota)}</strong> + INPS <strong>${formatEUR(m.inpsMonth)}</strong> + Imposte <strong>${formatEUR(m.impostaMonth)}</strong> + Imprevisti <strong>${formatEUR(m.contingencyAmount)}</strong> = <strong>${formatEUR(m.monthRequiredReserve)}</strong><br/>
+        • Deficit trascinato dai mesi precedenti: <strong>${formatEUR(m.carryOverEntering)}</strong> · Stipendio già prelevato nel mese: <strong>${formatEUR(m.salaryWithdrawnMonth)}</strong><br/>
+        • <strong>Stipendio ancora prelevabile in sicurezza questo mese: ${formatEUR(m.safeSalaryAvailableNow)}</strong>
+      `;
+
+      // Lista Spese Fisse Annuali
+      const fixedBox = document.getElementById('annual-fixed-list');
+      if (!profData.annualFixed.length) {
+        fixedBox.innerHTML = '<div class="empty-state">Nessuna spesa fissa annuale inserita.</div>';
+      } else {
+        fixedBox.innerHTML = `<table>
+          <thead><tr><th>Voce</th><th>Annuo</th><th>Al Mese</th><th></th></tr></thead>
+          <tbody>
+            ${profData.annualFixed.map(it => `<tr>
+              <td><strong>${escapeHtml(it.name)}</strong></td>
+              <td class="tabular">${formatEUR(it.amount)}</td>
+              <td class="tabular">${formatEUR((Number(it.amount) || 0) / 12)}</td>
+              <td><button class="btn btn-outline btn-sm" onclick="deleteAnnualFixedItem('${it.id}')">Elimina</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+      }
+
+      // Lista Scadenze Fiscali & F24
+      const dlBox = document.getElementById('fiscal-deadlines-list');
+      const sortedDeadlines = [...(profData.deadlines || [])].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      if (!sortedDeadlines.length) {
+        dlBox.innerHTML = '<div class="empty-state">Nessuna scadenza F24 / INPS inserita.</div>';
+      } else {
+        dlBox.innerHTML = `<table>
+          <thead><tr><th>Scadenza</th><th>Descrizione</th><th>Importo</th><th>Stato</th><th></th></tr></thead>
+          <tbody>
+            ${sortedDeadlines.map(dl => `<tr>
+              <td>${escapeHtml(dl.date)}</td>
+              <td><strong>${escapeHtml(dl.name)}</strong></td>
+              <td class="tabular">${formatEUR(dl.amount)}</td>
+              <td>
+                <button type="button" class="badge ${dl.paid ? 'badge-in' : 'badge-out'}" style="border:none;cursor:pointer;" onclick="toggleFiscalDeadlinePaid('${dl.id}')">
+                  ${dl.paid ? 'Pagata ✓' : 'Da pagare'}
+                </button>
+              </td>
+              <td><button class="btn btn-outline btn-sm" onclick="deleteFiscalDeadline('${dl.id}')">×</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+      }
+
+      // Tabella Cumulativa 12 mesi dell'anno
+      document.getElementById('monthly-salary-table').innerHTML = `<table>
+        <thead>
+          <tr>
+            <th>Mese</th>
+            <th>Incassi</th>
+            <th>Uscite Op.</th>
+            <th>Tasse+INPS</th>
+            <th>Fisse+Impr.</th>
+            <th>Trascinato</th>
+            <th>Prelevato</th>
+            <th>Prelevabile</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${model.months.map(row => `<tr style="${row.ym === ym ? 'background:var(--forest-tint);' : ''}">
+            <td><strong>${row.ym}</strong></td>
+            <td class="tabular amount-in">${formatEUR(row.monthIncome)}</td>
+            <td class="tabular amount-out">${formatEUR(row.monthOperatingExpense)}</td>
+            <td class="tabular">${formatEUR(row.taxInpsMonth)}</td>
+            <td class="tabular">${formatEUR(row.monthlyFixedQuota + row.contingencyAmount)}</td>
+            <td class="tabular" style="color:${row.carryOverEntering > 0 ? 'var(--danger)' : 'var(--text-muted)'}">${formatEUR(row.carryOverEntering)}</td>
+            <td class="tabular">${formatEUR(row.salaryWithdrawnMonth)}</td>
+            <td class="tabular" style="font-weight:700;color:${row.safeSalaryAvailableNow > 0 ? 'var(--success)' : 'var(--text-secondary)'}">${formatEUR(row.safeSalaryAvailableNow)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+
+      // Proiezione di Cassa 12 mesi
+      const proj = compute12MonthCashProjection(profData);
+      document.getElementById('proj-monthly-income-input').value = profData.projectedMonthlyIncome || 0;
+      document.getElementById('proj-planned-salary-input').value = profData.plannedMonthlySalary || 0;
+      document.getElementById('proj-avg-income-display').value = formatEUR(proj.historicalAvgIncome);
+
+      const dangerMonth = proj.rows.find(r => r.freeLiquidity < 0);
+      const warnBanner = document.getElementById('cashflow-warning-banner');
+      if (dangerMonth) {
+        warnBanner.innerHTML = `<div class="alert-box danger">
+          <strong>Allerta Liquidità Proiettata (${escapeHtml(dangerMonth.ym)}):</strong> Con lo stipendio pianificato e le scadenze previste, la liquidità libera scenderebbe a <strong>${formatEUR(dangerMonth.freeLiquidity)}</strong>. Riduci il prelievo mensile o aumenta l'accantonamento prima di quella data.
+        </div>`;
+      } else {
+        warnBanner.innerHTML = '';
+      }
+
+      if (cashflowProjChartInstance) cashflowProjChartInstance.destroy();
+      cashflowProjChartInstance = new Chart(document.getElementById('cashflowProjChart'), {
+        type: 'line',
+        data: {
+          labels: proj.rows.map(r => r.ym),
+          datasets: [
+            {
+              label: 'Saldo Conto Stimato',
+              data: proj.rows.map(r => Number(r.endBank.toFixed(2))),
+              borderColor: '#163329',
+              backgroundColor: 'rgba(22, 51, 41, 0.08)',
+              fill: true,
+              tension: 0.25
+            },
+            {
+              label: 'Liquidità Libera (Netto Tasse)',
+              data: proj.rows.map(r => Number(r.freeLiquidity.toFixed(2))),
+              borderColor: '#C5A059',
+              backgroundColor: 'rgba(197, 160, 89, 0.12)',
+              fill: false,
+              tension: 0.25
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+
+      document.getElementById('cashflow-projection-table').innerHTML = `<table>
+        <thead>
+          <tr>
+            <th>Mese Futuro</th>
+            <th>Incasso Stim.</th>
+            <th>Ricorr. + Fisse</th>
+            <th>Scadenze F24/INPS</th>
+            <th>Stipendio Pianif.</th>
+            <th>Saldo Conto</th>
+            <th>Liquidità Libera</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${proj.rows.map(r => `<tr>
+            <td><strong>${r.ym}</strong></td>
+            <td class="tabular amount-in">${formatEUR(r.inflow)}</td>
+            <td class="tabular">${formatEUR(r.recurringOut)}</td>
+            <td class="tabular" style="color:${r.deadlinesOut > 0 ? 'var(--warning)' : 'var(--text-muted)'}">${formatEUR(r.deadlinesOut)}</td>
+            <td class="tabular">${formatEUR(r.salaryOut)}</td>
+            <td class="tabular" style="font-weight:700;">${formatEUR(r.endBank)}</td>
+            <td class="tabular" style="font-weight:700;color:${r.freeLiquidity >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatEUR(r.freeLiquidity)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+    };
+
+    window.askAISalaryPlan = async () => {
+      const profData = getActiveProfileData();
+      const ym = document.getElementById('salary-month-picker').value || localMonthInputValue();
+      const model = computeCumulativeYearModel(profData, ym.slice(0, 4));
+      const m = model.byMonth[ym];
+      const box = document.getElementById('ai-salary-plan-output');
+      box.style.display = 'block';
+      box.innerHTML = 'Elaborazione analisi fiscale e piano prelievo con Gemini...';
+
+      fetch(AUREA_AI_URL, {
+        method: 'POST',
+        headers: await getAureaAIHeaders(),
+        body: JSON.stringify({
+          profileName: profileTitle(activeProfile),
+          summary: {
+            ...buildProfileSummaryForAI(),
+            dettaglioMeseSelezionato: m
+          },
+          prompt: `Analizza la situazione fiscale e di cassa del profilo ${profileTitle(activeProfile)} per il mese ${ym} (regime ${profData.taxRegime}, coefficiente ${profData.coeffRedditivita}%, imposta ${profData.impostaSostitutivaPct}%, INPS fissi ${profData.inpsFixedAnnual} EUR). Spiega chiaramente: 1) quanto è già vincolato nel salvadanaio cumulativo per tasse, INPS e spese fisse; 2) quanto stipendio sicuro si può prelevare ora; 3) come gestire eventuali scadenze F24/INPS dei prossimi mesi.`
+        })
+      })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+          if (!ok) {
+            box.innerHTML = `<strong>Errore IA:</strong> ${escapeHtml(d.error || 'Richiesta non riuscita')}`;
+            return;
+          }
+          box.innerHTML = escapeHtml(d.reply).replace(/\n/g, '<br/>');
+        })
+        .catch(err => {
+          box.innerHTML = `<strong>Errore di connessione:</strong> ${escapeHtml(err.message)}`;
+        });
+    };
+
+    /* PARSER ESTRATTO CONTO CON DARE/AVERE & ANTI-DUPLICATI */
+    function autoCategorize(desc, type) {
+      const profData = getActiveProfileData();
+      const d = desc.toLowerCase();
+      const cats = profData.categories[type];
+      const match = (keywords, preferred) => {
+        if (!keywords.some(k => d.includes(k))) return null;
+        return cats.find(c => preferred.some(p => c.toLowerCase().includes(p))) || null;
+      };
+
+      if (type === 'income') {
+        if (d.includes('stipendio') || d.includes('bonifico') || d.includes('incasso') || d.includes('pos')) return cats[0];
+        return cats[cats.length - 1];
+      }
+      return (
+        match(['commercialista'], ['commercialista']) ||
+        match(['inps', 'f24', 'tasse', 'erario', 'agenzia entrate'], ['inps', 'tasse']) ||
+        match(['fornit', 'prodott', 'merce'], ['prodotti', 'fornitori']) ||
+        match(['conad', 'coop', 'esselunga', 'lidl', 'supermercato', 'spesa'], ['spesa', 'alimentari']) ||
+        match(['luce', 'enel'], ['luce', 'bollette']) ||
+        match(['gas', 'acqua', 'mutuo', 'affitto'], ['mutuo', 'affitto', 'gas', 'bollette']) ||
+        match(['eni', 'benzina', 'carburante', 'auto'], ['carburante', 'auto']) ||
+        match(['farmacia', 'medico', 'salute'], ['salute']) ||
+        match(['shopping', 'abbigliament'], ['shopping', 'abbigliamento']) ||
+        cats[cats.length - 1]
+      );
+    }
+
+    function parseItalianNumber(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : NaN;
+      if (!val) return NaN;
+      let s = String(val).replace(/[€$£\s]/g, '').trim();
+      if (!s) return NaN;
+      const negByParens = /^\(.*\)$/.test(s);
+      if (negByParens) s = s.slice(1, -1).trim();
+      s = s.replace(/[^\d.,+-]/g, '');
+      if (!s || /^[+-]?[.,]$/.test(s)) return NaN;
+
+      if (s.includes(',') && s.includes('.')) {
+        if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes(',')) {
+        const parts = s.split(',');
+        if (parts[parts.length - 1].length === 2) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (s.includes('.')) {
+        const parts = s.split('.');
+        if (parts[parts.length - 1].length === 2 && parts.length === 2) {
+          // decimale con punto
+        } else {
+          s = s.replace(/\./g, '');
+        }
+      }
+
+      const num = parseFloat(s);
+      if (Number.isNaN(num)) return NaN;
+      return negByParens ? -Math.abs(num) : num;
+    }
+
+    function isSummaryOrBalanceRow(text) {
+      const t = text.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!t) return true;
+      const blockedPhrases = [
+        'saldo contabile',
+        'saldo disponibile',
+        'saldo iniziale',
+        'saldo finale',
+        'saldo precedente',
+        'saldo attuale',
+        'saldo del conto',
+        'totale pagamenti',
+        'totale uscite',
+        'totale entrate',
+        'totale addebiti',
+        'totale accrediti',
+        'totale movimenti',
+        'totale documento',
+        'riepilogo movimenti',
+        'conto corrente saldo'
+      ];
+      if (blockedPhrases.some(p => t.includes(p))) return true;
+      if (/^(saldo|totale|riepilogo) /.test(t) && !t.includes('pagamento pos') && !t.includes('bonifico')) {
+        return true;
+      }
+      return false;
+    }
+
+    function learnCategoryFromHistory(desc, type) {
+      const clean = (desc || '')
+        .toLowerCase()
+        .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
+        .replace(/ (pagamento|pos|carta|bonifico|sepa|sdd|addebito|accredito|disposizione|rid|eur|euro) /g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (clean.length < 3) return null;
+
+      const pastTx = appData?.profiles?.[activeProfile]?.transactions || [];
+      if (!Array.isArray(pastTx) || !pastTx.length) return null;
+
+      const tokens = clean.split(' ').filter(w => w.length >= 4);
+      let bestCategory = null;
+      let bestScore = 0;
+
+      for (const tx of pastTx) {
+        if (!tx || tx.type !== type || !tx.category || !tx.desc) continue;
+        if (/altre (uscite|entrate)|altro|varie/i.test(tx.category)) continue;
+
+        const txClean = String(tx.desc)
+          .toLowerCase()
+          .replace(/[^a-zàèéìòù0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!txClean) continue;
+
+        if (txClean === clean) return tx.category;
+
+        let score = 0;
+        if (txClean.includes(clean) || clean.includes(txClean)) {
+          score += 3;
+        }
+        for (const tok of tokens) {
+          if (txClean.includes(tok)) score += 1;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestCategory = tx.category;
+        }
+      }
+
+      return bestScore >= 2 ? bestCategory : null;
+    }
+
+    function guessCategorySmart(desc, type) {
+      const profData = getActiveProfileData();
+      const validCats = profData.categories[type] || [];
+      const fallback = validCats[validCats.length - 1] || (type === 'income' ? 'Altre Entrate' : 'Altro');
+
+      const learned = learnCategoryFromHistory(desc, type);
+      if (learned && validCats.includes(learned)) return learned;
+
+      const baseCat = autoCategorize(desc, type);
+      if (baseCat && validCats.includes(baseCat)) return baseCat;
+
+      return fallback;
+    }
+
+    function normalizeDateToken(rawCell) {
+      const dateRegex = /(\d{2}[\/.-]\d{2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{2}[\/.-]\d{2})/;
+      const m = String(rawCell || '').match(dateRegex);
+      if (!m) return '';
+      let d = m[1].replace(/\./g, '/').replace(/-/g, '/');
+      const p = d.split('/');
+      if (p.length !== 3) return '';
+      if (p[0].length === 4) {
+        return `${p[0]}-${p[1].padStart(2, '0')}-${p[2].padStart(2, '0')}`;
+      }
+      const yy = p[2].length === 2 ? `20${p[2]}` : p[2];
+      return `${yy}-${p[1].padStart(2, '0')}-${p[0].padStart(2, '0')}`;
+    }
+
+    function detectStatementColumns(rows) {
+      for (let r = 0; r < Math.min(rows.length, 10); r++) {
+        const row = rows[r];
+        if (!Array.isArray(row) || row.length < 2) continue;
+        const lower = row.map(c => String(c || '').toLowerCase().trim());
+
+        const dateCol = lower.findIndex(c => c === 'data' || c.includes('data contabile') || c.includes('data operazione') || c.includes('data movimento'));
+        const dareCol = lower.findIndex(c => c === 'dare' || c.includes('uscite') || c.includes('addebiti') || c.includes('importo dare'));
+        const avereCol = lower.findIndex(c => c === 'avere' || c.includes('entrate') || c.includes('accrediti') || c.includes('importo avere'));
+        const amountCol = lower.findIndex(c => c === 'importo' || c.includes('importo eur') || c.includes('movimento'));
+        const descCol = lower.findIndex(c => c.includes('descrizione') || c.includes('causale') || c.includes('dettaglio'));
+
+        if (dareCol !== -1 && avereCol !== -1) {
+          return { headerRowIdx: r, dateCol, dareCol, avereCol, amountCol: -1, descCol };
+        }
+        if (dateCol !== -1 && amountCol !== -1) {
+          return { headerRowIdx: r, dateCol, dareCol: -1, avereCol: -1, amountCol, descCol };
+        }
+      }
+      return null;
+    }
+
+    function parseStatementRows(rows) {
+      const profData = getActiveProfileData();
+      const parsed = [];
+      const dateRegex = /(\d{2}[\/.-]\d{2}[\/.-]\d{2,4}|\d{4}[\/.-]\d{2}[\/.-]\d{2})/;
+      const moneyRegex = /^[+-]?\s*€?\s*(?:\d{1,3}(?:[.\s]\d{3})*|\d+)(?:,\d{1,2}|\.\d{1,2})?\s*€?$/;
+
+      // Costruisce mappa occorrenze esistenti per anti-duplicato intelligente
+      const existingCounts = new Map();
+      (profData.transactions || []).forEach(tx => {
+        const fp = tx.fingerprint || computeTxFingerprint(tx.date, tx.amount, tx.desc, tx.type);
+        existingCounts.set(fp, (existingCounts.get(fp) || 0) + 1);
+      });
+      const seenInFileCounts = new Map();
+
+      const colMap = detectStatementColumns(rows);
+      const startRow = colMap ? colMap.headerRowIdx + 1 : 0;
+
+      for (let i = startRow; i < rows.length; i++) {
+        const parts = rows[i];
+        if (!Array.isArray(parts) || !parts.length) continue;
+
+        let dateStr = '';
+        let desc = '';
+        let amount = NaN;
+        let type = 'expense';
+
+        if (colMap && colMap.dareCol !== -1 && colMap.avereCol !== -1) {
+          // Modalità strutturata a colonne separate DARE / AVERE
+          const joined = parts.join(' ');
+          if (isSummaryOrBalanceRow(joined)) continue;
+
+          dateStr = colMap.dateCol !== -1 ? normalizeDateToken(parts[colMap.dateCol]) : '';
+          if (!dateStr) {
+            for (const cell of parts) {
+              const d = normalizeDateToken(cell);
+              if (d) { dateStr = d; break; }
+            }
+          }
+
+          const dareNum = parseItalianNumber(parts[colMap.dareCol]);
+          const avereNum = parseItalianNumber(parts[colMap.avereCol]);
+
+          if (!Number.isNaN(avereNum) && Math.abs(avereNum) > 0 && Math.abs(avereNum) <= 100000) {
+            type = 'income';
+            amount = Math.abs(avereNum);
+          } else if (!Number.isNaN(dareNum) && Math.abs(dareNum) > 0 && Math.abs(dareNum) <= 100000) {
+            type = 'expense';
+            amount = Math.abs(dareNum);
+          } else {
+            continue;
+          }
+
+          if (colMap.descCol !== -1 && parts[colMap.descCol]) {
+            desc = String(parts[colMap.descCol]).trim();
+          } else {
+            desc = parts
+              .filter((_, idx) => idx !== colMap.dateCol && idx !== colMap.dareCol && idx !== colMap.avereCol && !dateRegex.test(String(parts[idx] || '')))
+              .map(x => String(x || '').trim())
+              .filter(Boolean)
+              .join(' ');
+          }
+        } else {
+          // Modalità flessibile su righe CSV / Excel / PDF
+          const cleanParts = parts
+            .map(p => (p === null || p === undefined ? '' : String(p).trim()))
+            .filter(p => p.length > 0);
+          if (!cleanParts.length) continue;
+
+          let tokens = cleanParts.length === 1
+            ? cleanParts[0].split(/\s{2,}|\s+(?=[+-]?\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{2}) )/).map(s => s.trim()).filter(Boolean)
+            : cleanParts;
+          if (tokens.length < 2) continue;
+
+          const joinedText = tokens.join(' ');
+          if (isSummaryOrBalanceRow(joinedText)) continue;
+
+          // Raccoglie tutte le celle monetarie valide sulla riga
+          const moneyCells = [];
+          tokens.forEach((cell, idx) => {
+            if (dateRegex.test(cell) && cell.length <= 12) return;
+            const dotCount = (cell.match(/\./g) || []).length;
+            const hasCommaDecimals = /,\d{1,2}$/.test(cell);
+            if (dotCount > 1 && !hasCommaDecimals) return;
+            const compactNum = cell.replace(/[€$£\s]/g, '');
+            if (/^[+-]?\d{6,}$/.test(compactNum) && !hasCommaDecimals) return;
+            if (!moneyRegex.test(cell) && !hasCommaDecimals) return;
+
+            const parsedNum = parseItalianNumber(cell);
+            if (!Number.isNaN(parsedNum) && parsedNum !== 0 && Math.abs(parsedNum) <= 100000) {
+              moneyCells.push({ idx, val: parsedNum });
+            }
+          });
+
+          if (!moneyCells.length) continue;
+
+          // Se ci sono 3 celle numeriche (es. Dare, Avere, SaldoProgressivo), ignora l'ultima se è saldo progressivo
+          const candidateCells = moneyCells.length >= 3 ? moneyCells.slice(0, 2) : moneyCells;
+          const chosen = candidateCells[candidateCells.length - 1];
+          const rawAmount = chosen.val;
+          const amountIdx = chosen.idx;
+
+          type = rawAmount >= 0 ? 'income' : 'expense';
+          amount = Math.abs(rawAmount);
+
+          for (let idx = 0; idx < tokens.length; idx++) {
+            if (idx === amountIdx) continue;
+            const d = normalizeDateToken(tokens[idx]);
+            if (d) { dateStr = d; break; }
+          }
+
+          desc = tokens
+            .filter((_, idx) => idx !== amountIdx && !dateRegex.test(tokens[idx]))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        if (!dateStr) dateStr = localDateInputValue();
+        if (!desc) desc = 'Movimento importato';
+        if (isSummaryOrBalanceRow(desc)) continue;
+
+        const fp = computeTxFingerprint(dateStr, amount, desc, type);
+        const seenCount = (seenInFileCounts.get(fp) || 0) + 1;
+        seenInFileCounts.set(fp, seenCount);
+        const alreadyInDbCount = existingCounts.get(fp) || 0;
+        const isDuplicate = seenCount <= alreadyInDbCount;
+
+        parsed.push({
+          id: `${activeProfile}_imp_${Date.now()}_${i}`,
+          date: dateStr,
+          desc,
+          amount,
+          type,
+          category: guessCategorySmart(desc, type),
+          fingerprint: fp,
+          isDuplicate,
+          selected: !isDuplicate
+        });
+      }
+
+      return parsed;
+    }
+
+    async function extractPdfRows(file) {
+      if (!window.pdfjsLib) return [];
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const buf = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const rows = [];
+
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        const lineMap = new Map();
+
+        content.items.forEach(item => {
+          if (!item.str || !item.str.trim()) return;
+          const y = Math.round(item.transform[5]);
+          const x = item.transform[4];
+          if (!lineMap.has(y)) lineMap.set(y, []);
+          lineMap.get(y).push({ x, str: item.str.trim() });
+        });
+
+        const sortedYs = Array.from(lineMap.keys()).sort((a, b) => b - a);
+        sortedYs.forEach(y => {
+          const lineText = lineMap.get(y)
+            .sort((a, b) => a.x - b.x)
+            .map(t => t.str)
+            .join('  ');
+          const tokens = lineText.split(/\s{2,}/).filter(Boolean);
+          if (tokens.length >= 2) rows.push(tokens);
+        });
+      }
+      return rows;
+    }
+
+    window.handleCSVUpload = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const box = document.getElementById('csv-preview-area');
+      box.innerHTML = '<div class="empty-state">Lettura file e controllo duplicati in corso...</div>';
+
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      let rows = [];
+
+      try {
+        if (ext === 'xlsx' || ext === 'xls') {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, raw: false });
+        } else if (ext === 'pdf') {
+          rows = await extractPdfRows(file);
+        } else {
+          const text = await file.text();
+          rows = text.split(/\r?\n/).filter(l => l.trim()).map(line => (line.includes(';') ? line.split(';') : line.split(',')));
+        }
+
+        pendingCSV = parseStatementRows(rows);
+        renderCSVPreview();
+      } catch (err) {
+        pendingCSV = [];
+        box.innerHTML = `<div class="empty-state">Impossibile leggere il file: ${escapeHtml(err.message || 'formato non valido')}.</div>`;
+      }
+    };
+
+    window.togglePendingCSVSelection = (idx, checked) => {
+      if (pendingCSV[idx]) {
+        pendingCSV[idx].selected = checked;
+        renderCSVPreview();
+      }
+    };
+
+    window.removePendingCSVRow = (idx) => {
+      pendingCSV.splice(idx, 1);
+      renderCSVPreview();
+    };
+
+    window.categorizePendingWithGemini = async () => {
+      if (!pendingCSV.length) return;
+      const btn = document.getElementById('btn-gemini-cat');
+      const profData = getActiveProfileData();
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Categorizzazione IA...';
+      }
+
+      try {
+        const res = await fetch(AUREA_AI_URL, {
+          method: 'POST',
+          headers: await getAureaAIHeaders(),
+          body: JSON.stringify({
+            action: 'categorize',
+            categories: profData.categories,
+            items: pendingCSV.map(x => ({ desc: x.desc, amount: x.amount, type: x.type }))
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          alert('Errore IA: ' + (data.error || 'Richiesta non riuscita'));
+          return;
+        }
+
+        if (Array.isArray(data.categories)) {
+          data.categories.forEach((cat, i) => {
+            if (!pendingCSV[i]) return;
+            const validCats = profData.categories[pendingCSV[i].type] || [];
+            if (validCats.includes(cat)) {
+              pendingCSV[i].category = cat;
+            }
+          });
+        }
+      } catch (err) {
+        alert('Errore di connessione al backend: ' + err.message);
+      } finally {
+        renderCSVPreview();
+      }
+    };
+
+    function renderCSVPreview() {
+      const profData = getActiveProfileData();
+      const box = document.getElementById('csv-preview-area');
+      if (!pendingCSV.length) {
+        box.innerHTML = '<div class="empty-state">Nessun movimento pronto per l\'importazione.</div>';
+        return;
+      }
+
+      const selectedCount = pendingCSV.filter(x => x.selected).length;
+      const dupCount = pendingCSV.filter(x => x.isDuplicate).length;
+
+      box.innerHTML = `
+        ${dupCount > 0 ? `<div class="alert-box">
+          <strong>Controllo Anti-Duplicati Attivo:</strong> Rilevati <strong>${dupCount}</strong> movimenti già presenti in archivio (deselezionati automaticamente per evitare doppioni).
+        </div>` : ''}
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin:14px 0;">
+          <strong>${selectedCount} di ${pendingCSV.length} movimenti selezionati per ${escapeHtml(profileTitle(activeProfile))}</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="btn-gemini-cat" class="btn btn-gold btn-sm" onclick="categorizePendingWithGemini()">Categorizza con Gemini</button>
+            <button type="button" class="btn btn-primary btn-sm" ${selectedCount === 0 ? 'disabled' : ''} onclick="confirmCSVImport()">Importa Selezionati (${selectedCount})</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;">Includi</th>
+                <th>Data</th>
+                <th>Descrizione</th>
+                <th>Stato</th>
+                <th>Importo</th>
+                <th>Categoria (Modificabile)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${pendingCSV.map((item, idx) => {
+                const cats = profData.categories[item.type] || [];
+                return `<tr style="${!item.selected ? 'opacity:0.55;' : ''}">
+                  <td>
+                    <input type="checkbox" style="width:16px;height:16px;" ${item.selected ? 'checked' : ''} onchange="togglePendingCSVSelection(${idx}, this.checked)" />
+                  </td>
+                  <td>${escapeHtml(item.date)}</td>
+                  <td>${escapeHtml(item.desc)}</td>
+                  <td>
+                    ${item.isDuplicate
+                      ? '<span class="badge badge-dup">Duplicato rilevato</span>'
+                      : '<span class="badge badge-in">Nuovo</span>'}
+                  </td>
+                  <td class="tabular ${item.type === 'income' ? 'amount-in' : 'amount-out'}">${item.type === 'income' ? '+' : '-'}${formatEUR(item.amount)}</td>
+                  <td>
+                    <select onchange="pendingCSV[${idx}].category = this.value" style="padding:6px 10px;font-size:12px;">
+                      ${cats.map(c => `<option value="${escapeHtml(c)}" ${c === item.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                    </select>
+                  </td>
+                  <td>
+                    <button type="button" class="btn btn-danger-outline btn-sm" onclick="removePendingCSVRow(${idx})">Rimuovi</button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.confirmCSVImport = async () => {
+      const profData = getActiveProfileData();
+      const toImport = pendingCSV
+        .filter(x => x.selected)
+        .map(({ selected, isDuplicate, ...cleanTx }) => ({
+          ...cleanTx,
+          isSalaryTransfer: cleanTx.category === 'Prelievo Stipendio / Compenso'
+        }));
+
+      if (!toImport.length) return;
+      profData.transactions = [...toImport, ...profData.transactions];
+      pendingCSV = [];
+      document.getElementById('csv-file-input').value = '';
+      document.getElementById('csv-preview-area').innerHTML = `<div class="ai-box"><strong>${toImport.length} movimenti importati con successo</strong> nel profilo attivo! Potrai modificare la categoria di ciascuno anche in seguito.</div>`;
+      renderAll();
+      if (document.getElementById('view-stipendio').classList.contains('active')) renderSalaryPlanner();
+      await saveUserData();
+    };
+
+    /* TABELLE E RENDERING PRINCIPALE */
+    function renderTxTable(list, allowCatEdit = false) {
+      const profData = getActiveProfileData();
+      if (!list.length) return '<div class="empty-state">Nessun movimento registrato in questo profilo.</div>';
+      return `<table>
+        <thead><tr><th>Data</th><th>Descrizione</th><th>Categoria</th><th>Fatturazione</th><th>Importo</th><th></th></tr></thead>
+        <tbody>
+          ${list.map(tx => {
+            const cats = profData.categories[tx.type] || [];
+            const isTransfer = isSalaryTransferTx(tx);
+            const catCell = allowCatEdit
+              ? `<select onchange="updateTxCategory('${tx.id}', this.value)" style="padding:6px 9px;font-size:12px;">
+                  ${cats.map(c => `<option value="${escapeHtml(c)}" ${c === tx.category ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>`
+              : `<span class="badge ${isTransfer ? 'badge-transfer' : (tx.type === 'income' ? 'badge-in' : 'badge-out')}">${escapeHtml(tx.category)}</span>`;
+            return `<tr>
+              <td>${escapeHtml(tx.date)}</td>
+              <td>${escapeHtml(tx.desc)} ${isTransfer ? '<span class="badge badge-transfer" style="margin-left:4px;">Giroconto</span>' : ''}</td>
+              <td>${catCell}</td>
+              <td>${tx.type === 'income' && activeProfile === 'attivita'
+                ? (allowCatEdit
+                  ? `<select onchange="updateTxInvoiceStatus('${tx.id}', this.value)" style="padding:6px 9px;font-size:12px;"><option value="invoiced" ${(tx.invoiceStatus || 'invoiced') === 'invoiced' ? 'selected' : ''}>Fatturata</option><option value="unbilled" ${tx.invoiceStatus === 'unbilled' ? 'selected' : ''}>Liquidità Extra</option></select>`
+                  : `<span class="badge">${tx.invoiceStatus === 'unbilled' ? 'Liquidità Extra' : 'Fatturata'}</span>`)
+                : '—'}</td>
+              <td class="tabular ${tx.type === 'income' ? 'amount-in' : 'amount-out'}">${tx.type === 'income' ? '+' : '-'}${formatEUR(tx.amount)}</td>
+              <td><button class="btn btn-outline btn-sm" onclick="deleteTransaction('${tx.id}')">Elimina</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+    }
+
+    function renderProfileSwitcher() {
+      const wrap = document.getElementById('active-profile-switcher');
+      wrap.innerHTML = appData.enabledProfiles.map(p => `
+        <button type="button" class="profile-btn ${p === activeProfile ? 'active' : ''}" id="prof-${p}" onclick="switchProfile('${p}')">
+          ${escapeHtml(profileTitle(p))}
+        </button>
+      `).join('');
+
+      const addBtn = document.getElementById('btn-add-second-profile');
+      if (appData.enabledProfiles.length < 2) {
+        const missing = ['casa', 'attivita'].find(p => !appData.enabledProfiles.includes(p));
+        addBtn.style.display = 'inline-flex';
+        addBtn.textContent = `+ Aggiungi ${profileTitle(missing)}`;
+      } else {
+        addBtn.style.display = 'none';
+      }
+    }
+
+    function renderCategoryChips() {
+      const profData = getActiveProfileData();
+      ['expense', 'income'].forEach(type => {
+        const container = document.getElementById(`${type}-cats-list`);
+        const cats = profData.categories[type] || [];
+        container.innerHTML = cats.map(c => {
+          const canDelete = cats.length > 1;
+          return `<span class="cat-chip">
+            <span>${escapeHtml(c)}</span>
+            <button type="button" title="Rinomina" onclick="openRenameCatModal('${type}', ${JSON.stringify(c)})">✎</button>
+            ${canDelete ? `<button type="button" title="Elimina" onclick="deleteCategory('${type}', ${JSON.stringify(c)})">×</button>` : ''}
+          </span>`;
+        }).join('');
+      });
+    }
+
+    window.saveSimpleTaxSettings = async () => {
+      if (activeProfile !== 'attivita') return;
+      const p = getActiveProfileData();
+      p.simpleAnnualTax = Math.max(0, Number(document.getElementById('simple-annual-tax').value) || 0);
+      p.simpleAnnualInps = Math.max(0, Number(document.getElementById('simple-annual-inps').value) || 0);
+      renderSimpleTaxPanel(p, computeLiveBalances(p));
+      await saveUserData();
+    };
+
+    function renderSimpleTaxPanel(p, bal) {
+      const tax = Number(p.simpleAnnualTax) || 0;
+      const inps = Number(p.simpleAnnualInps) || 0;
+      const monthTax = tax / 12;
+      const monthInps = inps / 12;
+      const elapsed = new Date().getMonth() + 1;
+      const paid = (p.transactions || []).filter(t => t.type === 'expense' && /tasse|f24|inps/i.test(String(t.category || '') + ' ' + String(t.desc || '')))
+        .reduce((a,t)=>a+(Number(t.amount)||0),0);
+      const reserveTarget = (monthTax + monthInps) * elapsed;
+      const reserveStillNeeded = Math.max(0, reserveTarget - paid);
+      const withdrawable = Math.max(0, bal.currentBank + bal.unbilled - reserveStillNeeded);
+      document.getElementById('simple-annual-tax').value = tax || '';
+      document.getElementById('simple-annual-inps').value = inps || '';
+      document.getElementById('simple-month-tax').textContent = formatEUR(monthTax);
+      document.getElementById('simple-month-inps').textContent = formatEUR(monthInps);
+      document.getElementById('simple-month-total').textContent = formatEUR(monthTax + monthInps);
+      document.getElementById('simple-withdrawable').textContent = formatEUR(withdrawable);
+      document.getElementById('simple-tax-explanation').textContent =
+        `Accantonamento teorico maturato da gennaio: ${formatEUR(reserveTarget)}. Pagamenti Tasse/F24/INPS registrati: ${formatEUR(paid)}. Da lasciare da parte oggi: ${formatEUR(reserveStillNeeded)}. Stima gestionale, non calcolo fiscale ufficiale.`;
+    }
+
+    window.renderAll = () => {
+      renderProfileSwitcher();
+      populateCategorySelects();
+      populateRecCategories();
+      renderCategoryChips();
+
+      const profData = getActiveProfileData();
+      const bal = computeLiveBalances(profData);
+
+      document.getElementById('profile-label-eyebrow').textContent = profileTitle(activeProfile).toUpperCase();
+      document.getElementById('kpi-bank').textContent = formatEUR(bal.currentBank);
+      document.getElementById('kpi-bank-base-sub').textContent = `Base: ${formatEUR(bal.openingBank)}`;
+      document.getElementById('kpi-income').textContent = formatEUR(bal.allIncome);
+      document.getElementById('kpi-expense').textContent = formatEUR(bal.operatingExpense);
+      document.getElementById('kpi-diff').textContent = formatEUR(bal.operatingDiff);
+
+      const nowDate = new Date();
+      const ymNow = `${nowDate.getFullYear()}-${String(nowDate.getMonth()+1).padStart(2,'0')}`;
+      const monthTxs = profData.transactions.filter(t => String(t.date || '').startsWith(ymNow));
+      const monthInvoiced = monthTxs.filter(t => t.type === 'income' && (activeProfile !== 'attivita' || t.invoiceStatus !== 'unbilled')).reduce((a,t)=>a+(Number(t.amount)||0),0);
+      const monthExtra = activeProfile === 'attivita' ? monthTxs.filter(t => t.type === 'income' && t.invoiceStatus === 'unbilled').reduce((a,t)=>a+(Number(t.amount)||0),0) : 0;
+      const monthExpenses = monthTxs.filter(t => t.type === 'expense' && !isSalaryTransferTx(t)).reduce((a,t)=>a+(Number(t.amount)||0),0);
+      const monthTotalIncome = monthInvoiced + monthExtra;
+      document.getElementById('home-invoiced').textContent = formatEUR(monthInvoiced);
+      document.getElementById('home-extra').textContent = formatEUR(monthExtra);
+      document.getElementById('home-expenses').textContent = formatEUR(monthExpenses);
+      document.getElementById('home-month-balance').textContent = formatEUR(monthTotalIncome-monthExpenses);
+      document.getElementById('home-bank-balance').textContent = formatEUR(bal.currentBank);
+      document.getElementById('home-total-liquidity').textContent = formatEUR(bal.currentBank + bal.unbilled);
+      document.getElementById('home-total-extra-wrap').style.display = activeProfile === 'attivita' ? '' : 'none';
+      const navTax = document.getElementById('nav-stipendio');
+      if (navTax) navTax.style.display = activeProfile === 'attivita' ? '' : 'none';
+      const invoiceWrap = document.getElementById('tx-invoice-wrap');
+      if (invoiceWrap) invoiceWrap.style.display = activeProfile === 'attivita' && document.getElementById('tx-type').value === 'income' ? '' : 'none';
+      if (activeProfile === 'attivita') renderSimpleTaxPanel(profData, bal);
+
+      const unbilledWrap = document.getElementById('attivita-unbilled-wrap');
+      const heroSalaryBtn = document.getElementById('btn-hero-salary-transfer');
+
+      if (activeProfile === 'attivita') {
+        unbilledWrap.style.display = 'block';
+        heroSalaryBtn.style.display = 'inline-block';
+        document.getElementById('kpi-unbilled').textContent = formatEUR(bal.unbilled);
+        document.getElementById('kpi-withdrawn-year').textContent = formatEUR(bal.salaryWithdrawnYear);
+        document.getElementById('hero-profile-tag').textContent = '● CONTO ATTIVITÀ (SALDO vs LIBERO)';
+        document.getElementById('hero-caption-text').textContent = `Conto (${formatEUR(bal.currentBank)}) + Cassa (${formatEUR(bal.unbilled)}) − Vincolato Tasse/Fisse (${formatEUR(bal.lockedReserve)}).`;
+      } else {
+        unbilledWrap.style.display = 'none';
+        heroSalaryBtn.style.display = 'none';
+        document.getElementById('hero-profile-tag').textContent = '● CONTO CASA & PERSONALE';
+        document.getElementById('hero-caption-text').textContent = `Conto (${formatEUR(bal.currentBank)}) − Quota vincolata scadenze/fisse (${formatEUR(bal.lockedReserve)}).`;
+      }
+
+      document.getElementById('hero-total-balance').textContent = formatEUR(bal.realAvailable);
+      document.getElementById('hero-locked-reserve').textContent = formatEUR(bal.lockedReserve);
+
+      const freeEl = document.getElementById('hero-free-liquidity');
+      freeEl.textContent = formatEUR(bal.freeLiquidity);
+      freeEl.style.color = bal.freeLiquidity >= 0 ? '#9CE6C1' : '#FFB4B4';
+
+      document.getElementById('recent-tx-container').innerHTML = renderTxTable(profData.transactions.slice(0, 6), false);
+
+      const q = (document.getElementById('search-tx')?.value || '').toLowerCase();
+      const filtered = profData.transactions.filter(t => t.desc.toLowerCase().includes(q) || t.category.toLowerCase().includes(q));
+      document.getElementById('all-tx-container').innerHTML = renderTxTable(filtered, true);
+
+      const recBox = document.getElementById('recurring-list-container');
+      const now = new Date();
+      const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      if (!profData.recurring.length) {
+        recBox.innerHTML = '<div class="empty-state">Nessuna voce ricorrente salvata.</div>';
+      } else {
+        recBox.innerHTML = `<table>
+          <thead><tr><th>Giorno</th><th>Descrizione</th><th>Categoria</th><th>Importo</th><th>Stato Mese (${currentYM})</th><th></th></tr></thead>
+          <tbody>
+            ${profData.recurring.map(r => {
+              const applied = isRecurringAppliedInMonth(profData, r, currentYM);
+              return `<tr>
+                <td>Ogni ${r.day} del mese</td>
+                <td>${escapeHtml(r.desc)}</td>
+                <td><span class="badge">${escapeHtml(r.category)}</span></td>
+                <td class="tabular ${r.type === 'income' ? 'amount-in' : 'amount-out'}">${r.type === 'income' ? '+' : '-'}${formatEUR(r.amount)}</td>
+                <td>
+                  ${applied
+                    ? '<span class="badge badge-in">Registrata ✓</span>'
+                    : `<button type="button" class="btn btn-gold btn-sm" onclick="applySingleRecurringThisMonth('${r.id}')">Registra ora</button>`}
+                </td>
+                <td><button class="btn btn-outline btn-sm" onclick="deleteRecurring('${r.id}')">Rimuovi</button></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    };
+
+    /* REPORT & GRAFICI */
+    window.renderReports = () => {
+      const profData = getActiveProfileData();
+      const gran = document.getElementById('report-granularity').value;
+      const txs = profData.transactions;
+      const grouped = {};
+
+      txs.forEach(t => {
+        if (isSalaryTransferTx(t)) return; // Esclude i prelievi stipendio dai costi operativi
+        let key = t.date;
+        if (gran === 'monthly') key = t.date.slice(0, 7);
+        if (gran === 'yearly') key = t.date.slice(0, 4);
+        if (!grouped[key]) grouped[key] = { income: 0, expense: 0 };
+        grouped[key][t.type] += t.amount;
+      });
+
+      const keys = Object.keys(grouped).sort().slice(-14);
+      const incVals = keys.map(k => grouped[k].income);
+      const expVals = keys.map(k => grouped[k].expense);
+
+      if (barChartInstance) barChartInstance.destroy();
+      barChartInstance = new Chart(document.getElementById('barChart'), {
+        type: 'bar',
+        data: {
+          labels: keys.length ? keys : ['Nessun dato'],
+          datasets: [
+            { label: 'Entrate', data: incVals.length ? incVals : [0], backgroundColor: '#1F6E4A', borderRadius: 6 },
+            { label: 'Uscite Operative', data: expVals.length ? expVals : [0], backgroundColor: '#C5A059', borderRadius: 6 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      const catTotals = {};
+      (profData.categories.expense || []).forEach(c => {
+        if (c !== 'Prelievo Stipendio / Compenso') catTotals[c] = 0;
+      });
+      txs.filter(t => t.type === 'expense' && !isSalaryTransferTx(t)).forEach(t => {
+        catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+      });
+
+      const sortedCats = Object.entries(catTotals)
+        .filter(([, v]) => v > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      const palette = ['#163329', '#C5A059', '#2D614E', '#8A6924', '#4B6B5E', '#A47E3B', '#7A8B83', '#B84A4A'];
+      const catLabels = sortedCats.map(([c]) => c);
+      const catValues = sortedCats.map(([, v]) => v);
+
+      if (doughnutChartInstance) doughnutChartInstance.destroy();
+      doughnutChartInstance = new Chart(document.getElementById('doughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Nessuna uscita'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catLabels.length ? catLabels.map((_, i) => palette[i % palette.length]) : ['#E6E0D6']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+
+      const rankBox = document.getElementById('category-ranking-container');
+      const totalExp = catValues.reduce((s, v) => s + v, 0);
+      if (!sortedCats.length) {
+        rankBox.innerHTML = '<div class="empty-state">Nessuna uscita operativa registrata per calcolare la classifica delle categorie.</div>';
+      } else {
+        rankBox.innerHTML = `<table>
+          <thead><tr><th>#</th><th>Categoria Uscita</th><th>Importo Speso</th><th>Incidenza</th></tr></thead>
+          <tbody>
+            ${sortedCats.map(([cat, val], idx) => {
+              const pct = totalExp > 0 ? ((val / totalExp) * 100).toFixed(1) : '0.0';
+              return `<tr>
+                <td><strong>${idx + 1}</strong></td>
+                <td>${escapeHtml(cat)}</td>
+                <td class="tabular amount-out">${formatEUR(val)}</td>
+                <td class="tabular">${pct}%</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+
+      const tbl = document.getElementById('report-table-container');
+      if (!keys.length) {
+        tbl.innerHTML = '<div class="empty-state">Registra dei movimenti per visualizzare il riepilogo periodico.</div>';
+      } else {
+        tbl.innerHTML = `<table>
+          <thead><tr><th>Periodo</th><th>Entrate</th><th>Uscite Operative</th><th>Margine Operativo</th></tr></thead>
+          <tbody>
+            ${keys.slice().reverse().map(k => {
+              const net = grouped[k].income - grouped[k].expense;
+              return `<tr>
+                <td><strong>${escapeHtml(k)}</strong></td>
+                <td class="tabular amount-in">${formatEUR(grouped[k].income)}</td>
+                <td class="tabular amount-out">${formatEUR(grouped[k].expense)}</td>
+                <td class="tabular" style="font-weight:700;color:${net >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatEUR(net)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>`;
+      }
+    };
+
+    /* INTEGRAZIONE IA GEMINI */
+    function buildProfileSummaryForAI() {
+      const profData = getActiveProfileData();
+      const bal = computeLiveBalances(profData);
+      const currentYM = document.getElementById('salary-month-picker')?.value || localMonthInputValue();
+      const cumModel = computeCumulativeYearModel(profData, currentYM.slice(0, 4));
+      const m = cumModel.byMonth[currentYM];
+      const proj = compute12MonthCashProjection(profData);
+
+      const expensesByCategory = {};
+      profData.transactions.filter(t => t.type === 'expense' && !isSalaryTransferTx(t)).forEach(t => {
+        expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + t.amount;
+      });
+
+      return {
+        saldoBaseConto: bal.openingBank,
+        saldoContoBancarioAttuale: bal.currentBank,
+        liquiditaExtraCassa: bal.unbilled,
+        disponibilitaRealeTotale: bal.realAvailable,
+        salvadanaioVincolatoTasseFisse: bal.lockedReserve,
+        liquiditaDavveroLibera: bal.freeLiquidity,
+        totaleEntrate: bal.allIncome,
+        totaleUsciteOperative: bal.operatingExpense,
+        stipendiPrelevatiAnno: bal.salaryWithdrawnYear,
+        regimeFiscale: profData.taxRegime,
+        parametriForfettario: {
+          coefficienteRedditivita: profData.coeffRedditivita,
+          impostaSostitutivaPct: profData.impostaSostitutivaPct,
+          inpsFissiAnnui: profData.inpsFixedAnnual,
+          inpsMinimaleAnnui: profData.inpsMinimaleAnnual,
+          inpsEccedenzaPct: profData.inpsVariablePct
+        },
+        meseCorrenteDettaglio: m,
+        proiezioneProssimi3Mesi: proj.rows.slice(0, 3),
+        usciteOperativePerCategoria: expensesByCategory,
+        scadenzeFiscali: profData.deadlines,
+        speseRicorrenti: profData.recurring.map(r => ({
+          descrizione: r.desc,
+          importo: r.amount,
+          tipo: r.type,
+          categoria: r.category
+        })),
+        ultimi15Movimenti: profData.transactions.slice(0, 15).map(t => ({
+          data: t.date,
+          descrizione: t.desc,
+          importo: t.amount,
+          tipo: t.type,
+          categoria: t.category
+        }))
+      };
+    }
+
+    async function callAureaGemini(promptText, targetElementId) {
+      const box = document.getElementById(targetElementId);
+      box.style.display = 'block';
+      box.innerHTML = 'Analisi con Gemini in corso...';
+
+      try {
+        const res = await fetch(AUREA_AI_URL, {
+          method: 'POST',
+          headers: await getAureaAIHeaders(),
+          body: JSON.stringify({
+            profileName: profileTitle(activeProfile),
+            summary: buildProfileSummaryForAI(),
+            prompt: promptText
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          box.innerHTML = `<strong>Errore IA:</strong> ${escapeHtml(data.error || 'Richiesta non riuscita')}`;
+          return;
+        }
+
+        box.innerHTML = escapeHtml(data.reply).replace(/\n/g, '<br/>');
+      } catch (err) {
+        box.innerHTML = `<strong>Errore di connessione al backend:</strong> ${escapeHtml(err.message)}`;
+      }
+    }
+
+    window.generateAIAdvice = () => {
+      callAureaGemini(
+        "Analizza la situazione finanziaria di questo profilo distinguendo tra saldo in banca, salvadanaio vincolato per tasse/INPS/fisse e liquidità davvero libera. Evidenzia eventuale trascinamento di deficit, stipendio prelevabile in sicurezza e 3 azioni concrete.",
+        "ai-diagnosis-output"
+      );
+    };
+
+    window.askPresetAI = (topic) => {
+      const prompts = {
+        risparmio: "In base ai miei movimenti operativi e alle mie spese ricorrenti, come posso migliorare il margine e risparmiare questo mese?",
+        tasse: "Verifica il mio salvadanaio cumulativo per tasse e INPS rispetto al regime fiscale impostato e alle prossime scadenze F24/INPS.",
+        stipendio: "Tenendo conto del trascinamento cumulativo, delle tasse/INPS maturati e della liquidità libera, quanto stipendio posso prelevare in sicurezza?",
+        tagli: "Analizza le mie categorie di uscita operativa (esclusi i giroconti stipendio) e dimmi quali spese posso ottimizzare per prime."
+      };
+      callAureaGemini(prompts[topic] || prompts.risparmio, "ai-chat-reply");
+    };
+
+    window.askCustomAI = () => {
+      const q = document.getElementById('ai-question-input').value.trim();
+      if (!q) return;
+      callAureaGemini(q, "ai-chat-reply");
+    };
+
+    function applyAureaAppIcon() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const radius = 116;
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, '#0B2019');
+      bgGrad.addColorStop(0.55, '#14352A');
+      bgGrad.addColorStop(1, '#1E4C3C');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, radius);
+      ctx.fill();
+
+      const glowGrad = ctx.createRadialGradient(size * 0.78, size * 0.2, 10, size * 0.78, size * 0.2, size * 0.65);
+      glowGrad.addColorStop(0, 'rgba(198, 161, 91, 0.24)');
+      glowGrad.addColorStop(1, 'rgba(198, 161, 91, 0)');
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, radius);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(198, 161, 91, 0.48)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.roundRect(22, 22, size - 44, size - 44, radius - 14);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(198, 161, 91, 0.20)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(34, 34, size - 68, size - 68, radius - 22);
+      ctx.stroke();
+
+      const textGrad = ctx.createLinearGradient(0, size * 0.3, 0, size * 0.72);
+      textGrad.addColorStop(0, '#E4C788');
+      textGrad.addColorStop(0.5, '#C6A15B');
+      textGrad.addColorStop(1, '#A47E38');
+      ctx.fillStyle = textGrad;
+      ctx.font = '700 212px "Cormorant Garamond", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('AU', size / 2, size / 2 + 10);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const fav = document.getElementById('favicon-link');
+      const apple = document.getElementById('apple-icon-link');
+      if (fav) fav.href = dataUrl;
+      if (apple) apple.href = dataUrl;
+    }
+
+    applyAureaAppIcon();
+  </script>
+<div class="quick-add">
+  <div class="quick-add-menu" id="quick-add-menu" aria-hidden="true">
+    <button type="button" onclick="quickAddMovement('income')"><span>＋</span> Aggiungi entrata</button>
+    <button type="button" onclick="quickAddMovement('expense')"><span>−</span> Aggiungi uscita</button>
+  </div>
+  <button class="quick-fab" type="button" id="quick-fab" aria-label="Aggiungi movimento" aria-expanded="false" onclick="toggleQuickAddMenu()">＋</button>
+</div>
+<script>
+  window.toggleQuickAddMenu = () => {
+    const menu = document.getElementById('quick-add-menu');
+    const fab = document.getElementById('quick-fab');
+    const opening = !menu.classList.contains('open');
+    menu.classList.toggle('open', opening);
+    menu.setAttribute('aria-hidden', String(!opening));
+    fab.setAttribute('aria-expanded', String(opening));
+    fab.classList.toggle('is-open', opening);
+  };
+  window.quickAddMovement = (type) => {
+    const menu = document.getElementById('quick-add-menu');
+    menu.classList.remove('open');
+    menu.setAttribute('aria-hidden', 'true');
+    const fab = document.getElementById('quick-fab');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.classList.remove('is-open');
+    const txType = document.getElementById('tx-type');
+    if (txType) {
+      txType.value = type;
+      txType.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    const form = document.querySelector('#view-panoramica form[onsubmit*="addTransaction"]');
+    if (form) form.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => {
+      const field = document.getElementById('tx-amount');
+      if (field) field.focus({preventScroll:true});
+    }, 350);
+  };
+</script>
+</body>
+</html>
